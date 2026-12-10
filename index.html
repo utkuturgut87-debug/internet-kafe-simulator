@@ -2157,8 +2157,8 @@ let eventCheckTimer = 35;
 function getEstimatedDailyBills() {
   const activeCount = stations.filter(s => s.level > 0).length;
   const openRooms = Object.values(state.rooms).filter(Boolean).length;
-  const base = 80 + activeCount * 18 + (openRooms - 1) * 300;
-  return Math.round(base + getAverageDailyRevenue() * 0.09);
+  const base = 45 + activeCount * 9 + (openRooms - 1) * 120;
+  return Math.round(base + getAverageDailyRevenue() * 0.025);
 }
 
 function getAverageDailyRevenue() {
@@ -2170,7 +2170,7 @@ function getAverageDailyRevenue() {
 
 function getEstimatedDailyRent() {
   const openRooms = Object.values(state.rooms).filter(Boolean).length;
-  return Math.round(120 + Math.max(0, openRooms - 1) * 250 + getAverageDailyRevenue() * 0.14);
+  return Math.round(90 + Math.max(0, openRooms - 1) * 130 + getAverageDailyRevenue() * 0.035);
 }
 
 function getEstimatedDailyWages() {
@@ -2188,8 +2188,8 @@ function getEstimatedDailyWages() {
       workerCount += 1;
     }
   });
-  const incomeBasedPayroll = getAverageDailyRevenue() * Math.min(0.30, workerCount * 0.03);
-  return Math.round(total * 4 + incomeBasedPayroll);
+  const incomeBasedPayroll = getAverageDailyRevenue() * Math.min(0.14, workerCount * 0.015);
+  return Math.round(total * 2.4 + incomeBasedPayroll);
 }
 
 function updateDayAndEvents(dt) {
@@ -2991,10 +2991,11 @@ function updateCustomers(dt) {
       if (c.station.playTimer <= 0) {
         grp.position.y = 0;
         const cashEarned = Math.round(getStationIncome(c.station) * c.incomeMult);
+        const loyaltyTip = c.tier === 'REGULAR' && state.rating >= 4 ? Math.max(1, Math.round(cashEarned * 0.025)) : 0;
         const xpEarned = getStationXp(c.station);
         const cardGross = state.posEnabled ? Math.round(cashEarned * 0.25) : 0;
         const cardTax = Math.round(cardGross * 0.20);
-        c.station.cashPile += cashEarned - cardGross;
+        c.station.cashPile += cashEarned - cardGross + loyaltyTip;
         if (cardGross > 0) {
           state.bank += cardGross - cardTax;
           state.dailyStats.taxPaid += cardTax;
@@ -3002,9 +3003,10 @@ function updateCustomers(dt) {
           state.careerStats.totalTaxes += cardTax;
         }
         c.station.wear = Math.min(100, c.station.wear + 6);
-        state.dailyStats.revenue += cashEarned;
+        state.dailyStats.revenue += cashEarned + loyaltyTip;
+        state.tipsEarned = (state.tipsEarned || 0) + loyaltyTip;
         state.dailyStats.customersServed += 1;
-        state.careerStats.moneyEarned += cashEarned;
+        state.careerStats.moneyEarned += cashEarned + loyaltyTip;
         state.careerStats.customersServed += 1;
         updateCafeRating(c.station);
 
@@ -4686,8 +4688,9 @@ if (document.readyState === 'complete') {
 const EXT_DEFAULTS = {
   branches:{downtown:{owned:false,manager:false},campus:{owned:false,manager:false},coast:{owned:false,manager:false}},
   moneylender:{active:false,principal:0,dueDay:0,thiefDispatched:false,thiefInProgress:false},
-  inventory:{drinks:0,snacks:0}, tournament:{active:false,remaining:0}, tutorialSeen:false,
-  loyalCustomers:0, branchRevenue:0, bestDayRevenue:0, achievements:[]
+  inventory:{drinks:0,snacks:0}, productPrices:{drinks:75,snacks:115}, tournament:{active:false,remaining:0}, tournamentSettings:{fee:5000,prize:20000},
+  stationPrices:{}, careerRecords:{highestLevel:1,highestCustomers:0,bestDayRevenue:0,lifetimeIncome:0}, tipsEarned:0,
+  tutorialSeen:false, loyalCustomers:0, branchRevenue:0, bestDayRevenue:0, achievements:[]
 };
 function initExtensionState(reset=false){
   let saved={}; try{saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')||{};}catch(e){}
@@ -4705,7 +4708,7 @@ const branchDefs=[
   {id:'coast',name:'Sahil Bulvarı',icon:'🌊',x:57,y:76,req:14,cost:780000,managerCost:145000,wage:5200,rate:.23}
 ];
 const saveCore=saveGame; saveGame=function(){saveCore();};
-const resetCore=resetGameWorld; resetGameWorld=function(p=0,c=false){const seen=state.tutorialSeen;resetCore(p,c);initExtensionState(true);state.tutorialSeen=!!seen;syncStaffVisuals();saveGame();showTutorial();};
+const resetCore=resetGameWorld; resetGameWorld=function(p=0,c=false){const seen=state.tutorialSeen,records=JSON.parse(JSON.stringify(state.careerRecords||EXT_DEFAULTS.careerRecords)),tips=state.tipsEarned||0;resetCore(p,c);initExtensionState(true);state.tutorialSeen=!!seen;if(c){state.careerRecords=records;state.tipsEarned=tips;}syncStaffVisuals();saveGame();showTutorial();};
 
 // Banka: birinci salonun en sağ üstü. Banka ekranında yalnızca bakiye/yatırma ve kredi bulunur.
 bankZonePos.set(9.15,0,3.0);bankAtmGroup.position.copy(bankZonePos);bankAtmGroup.rotation.y=-Math.PI/2;bankRing.position.set(bankZonePos.x,.035,bankZonePos.z);bankLabelEl.textContent='🏦 Banka • Kredi';
@@ -4744,15 +4747,98 @@ function showTutorial(){if(state.tutorialSeen)return;tutorialStep=0;paintTutoria
 document.getElementById('tutorial-skip').onclick=endTutorial;document.getElementById('tutorial-next').onclick=()=>{if(tutorialStep===tutorial.length-1)endTutorial();else{tutorialStep++;paintTutorial();}};requestAnimationFrame(showTutorial);
 
 // Turnuva, ürün stoğu, sadık müşteriler, kariyer rekoru ve başarımlar.
-const dayCore=updateDayAndEvents;let extraEventTimer=60;updateDayAndEvents=function(dt){dayCore(dt);if(isEndOfDayModalOpen)return;extraEventTimer-=dt;if(extraEventTimer<=0&&!activeEvent){extraEventTimer=72;const es=[{title:'📣 Yayıncı kafe tanıttı! Gelir +%25',multCash:1.25,multRate:1.16,timer:22},{title:'🧰 Tedarikçi indirimi! Akış +%20',multCash:1.05,multRate:1.2,timer:24},{title:'⚡ Kısa elektrik kesintisi! Verim -%25',multCash:.75,multRate:.88,timer:18}];activeEvent=es[Math.floor(Math.random()*es.length)];showToast(activeEvent.title,'bg-amber-600/95 border-amber-300');}if(state.tournament.active){state.tournament.remaining-=dt;if(state.tournament.remaining<=0){state.tournament.active=false;const won=Math.random()<Math.min(.78,.28+state.rating*.08+state.level*.008),prize=won?18000+state.level*700:3500;state.bank+=prize;state.dailyStats.revenue+=prize;state.careerStats.moneyEarned+=prize;addTransaction('Turnuva ödülü',`+${formatMoney(prize)}`,'in');showToast(won?`🏆 Turnuvayı kazandın! +${formatMoney(prize)}`:`Turnuva bitti • ${formatMoney(prize)} ödül`,'bg-amber-600/95 border-amber-300');saveGame();}}};
+const dayCore=updateDayAndEvents;let extraEventTimer=60;updateDayAndEvents=function(dt){dayCore(dt);if(isEndOfDayModalOpen)return;extraEventTimer-=dt;if(extraEventTimer<=0&&!activeEvent){extraEventTimer=72;const es=[{title:'📣 Yayıncı kafe tanıttı! Gelir +%25',multCash:1.25,multRate:1.16,timer:22},{title:'🧰 Tedarikçi indirimi! Akış +%20',multCash:1.05,multRate:1.2,timer:24},{title:'⚡ Kısa elektrik kesintisi! Verim -%25',multCash:.75,multRate:.88,timer:18}];activeEvent=es[Math.floor(Math.random()*es.length)];showToast(activeEvent.title,'bg-amber-600/95 border-amber-300');}if(state.tournament.active){state.tournament.remaining-=dt;if(state.tournament.remaining<=0){state.tournament.active=false;const won=Math.random()<Math.min(.78,.28+state.rating*.08+state.level*.008),prize=won?Math.max(0,Math.round(Number(state.tournamentSettings.prize)||20000)):Math.round((Number(state.tournamentSettings.fee)||5000)*.5);state.bank+=prize;state.dailyStats.revenue+=prize;state.careerStats.moneyEarned+=prize;addTransaction('Turnuva ödülü',`+${formatMoney(prize)}`,'in');showToast(won?`🏆 Turnuvayı kazandın! +${formatMoney(prize)}`:`Turnuva bitti • ${formatMoney(prize)} ödül`,'bg-amber-600/95 border-amber-300');saveGame();}}};
 const ratingCore=updateCafeRating;updateCafeRating=function(s){ratingCore(s);if(state.rating>=4.1&&state.loyalCustomers<25&&Math.random()<.16)state.loyalCustomers++;};
-const spawnCore=spawnCustomer;spawnCustomer=function(){if(isMobilePerformanceMode&&customers.length>=7)return;const n=customers.length;spawnCore();if(customers.length>n&&state.loyalCustomers&&Math.random()<Math.min(.38,state.loyalCustomers*.016)){const c=customers[customers.length-1];c.tier='REGULAR';c.incomeMult*=1.12;c.litterChance=.25;}};
-const customersCore=updateCustomers;updateCustomers=function(dt){const before=state.dailyStats.customersServed||0;customersCore(dt);const n=Math.min(4,(state.dailyStats.customersServed||0)-before);if(n>0&&isLicenseUnlocked('snacks'))for(let i=0;i<n;i++){let extra=0;if(state.inventory.drinks&&Math.random()<.52){state.inventory.drinks--;extra+=75;}if(state.inventory.snacks&&Math.random()<.34){state.inventory.snacks--;extra+=115;}if(extra){const card=state.posEnabled?Math.round(extra*.25):0,tax=Math.round(card*.2);state.cash+=extra-card;state.bank+=card-tax;state.dailyStats.revenue+=extra;state.dailyStats.taxPaid+=tax;state.dailyStats.posTax+=tax;state.careerStats.moneyEarned+=extra;state.careerStats.totalTaxes+=tax;}}};
+const spawnCore=spawnCustomer;spawnCustomer=function(){if(isMobilePerformanceMode&&customers.length>=7)return;const n=customers.length;spawnCore();if(customers.length>n&&state.loyalCustomers&&Math.random()<Math.min(.38,state.loyalCustomers*.016)*Math.min(1,state.rating/5)){const c=customers[customers.length-1];c.tier='REGULAR';c.incomeMult*=1.12;c.litterChance=.25;}};
+const customersCore=updateCustomers;updateCustomers=function(dt){const before=state.dailyStats.customersServed||0;customersCore(dt);const n=Math.min(4,(state.dailyStats.customersServed||0)-before);if(n>0&&isLicenseUnlocked('snacks'))for(let i=0;i<n;i++){let extra=0;if(state.inventory.drinks&&Math.random()<.52){state.inventory.drinks--;extra+=Math.max(1,Math.round(Number(state.productPrices.drinks)||75));}if(state.inventory.snacks&&Math.random()<.34){state.inventory.snacks--;extra+=Math.max(1,Math.round(Number(state.productPrices.snacks)||115));}if(extra){const card=state.posEnabled?Math.round(extra*.25):0,tax=Math.round(card*.2);state.cash+=extra-card;state.bank+=card-tax;state.dailyStats.revenue+=extra;state.dailyStats.taxPaid+=tax;state.dailyStats.posTax+=tax;state.careerStats.moneyEarned+=extra;state.careerStats.totalTaxes+=tax;}}};
 const particleCore=spawn3DParticleBurst;spawn3DParticleBurst=function(p,c,n=10){particleCore(p,c,isMobilePerformanceMode?Math.min(2,n):n);};if(isMobilePerformanceMode)dustPoints.visible=false;
 const achievements=[{id:'cust100',n:'Mahallenin Favorisi',d:'100 müşteriye hizmet et',test:()=>state.careerStats.customersServed>=100,reward:5000,i:1},{id:'branch1',n:'İkinci Adres',d:'Bir şubeyi müdürle çalıştır',test:()=>branches.some(b=>state.branches[b.id].manager),reward:16000,i:2},{id:'million',n:'İlk Milyon',d:'1.000.000 ₺ kazan',test:()=>state.careerStats.moneyEarned>=1000000,reward:50000,i:3},{id:'rating48',n:'Beş Yıldız',d:'4,8 puana ulaş',test:()=>state.rating>=4.8,reward:22000,i:2}];
 const renderCore=renderLaptopOS;renderLaptopOS=function(){renderCore();if(activeOSTab==='branches')renderBranches();if(activeOSTab==='overview')renderExtras();if(activeOSTab==='bank'){const c=document.getElementById('os-content');[...c.children].forEach(x=>{if((x.textContent||'').includes('Son Kart Hareketleri'))x.remove();});}};
 function renderExtras(){const c=document.getElementById('os-content'),b=document.createElement('div');b.className='contents';b.innerHTML=`<div class="rounded-2xl border border-emerald-500/30 bg-slate-900 p-3"><b class="text-emerald-300 text-xs">🥤 İçecek & Atıştırmalık</b><div class="text-[10px] text-slate-300 mt-1">Stok: ${state.inventory.drinks} içecek • ${state.inventory.snacks} atıştırmalık</div><div class="grid grid-cols-2 gap-2 mt-2"><button data-stock="drinks" class="rounded-xl bg-sky-600 p-2 text-[10px] font-bold" ${!isLicenseUnlocked('snacks')?'disabled':''}>+30 içecek • 1.500 ₺</button><button data-stock="snacks" class="rounded-xl bg-orange-600 p-2 text-[10px] font-bold" ${!isLicenseUnlocked('snacks')?'disabled':''}>+30 atıştırmalık • 2.200 ₺</button></div></div><div class="rounded-2xl border border-amber-500/30 bg-slate-900 p-3"><b class="text-amber-300 text-xs">🏆 E-Spor turnuvası</b><div class="text-[10px] text-slate-400 mt-1">${state.tournament.active?`Turnuva sürüyor • ${Math.ceil(state.tournament.remaining)} sn`:'30 sn etkinlik • 5.000 ₺ katılım'}</div><button id="start-tournament" class="mt-2 w-full rounded-xl bg-amber-500 p-2 text-xs font-extrabold text-slate-950" ${state.tournament.active||!isLicenseUnlocked('esports')||state.bank<5000?'disabled':''}>Turnuvaya Katıl</button><div class="text-[10px] text-slate-300 mt-2">Sadık müşteri: ${state.loyalCustomers} • En iyi günlük ciro: ${formatMoney(state.bestDayRevenue||0)}</div></div><div class="rounded-2xl border border-slate-700 bg-slate-900 p-3"><b class="text-xs text-white">🎖️ Başarımlar</b><div class="flex flex-col gap-2 mt-2">${achievements.map(a=>state.achievements.includes(a.id)?`<span class="text-[10px] text-emerald-300">✅ ${a.n}</span>`:`<div class="flex justify-between gap-2 text-[10px] text-slate-300"><span>${a.n} • ${a.d}</span>${a.test()?`<button data-achievement="${a.id}" class="rounded bg-amber-400 px-2 py-1 font-bold text-slate-950">Al</button>`:'🔒'}</div>`).join('')}</div></div>`;c.appendChild(b);b.querySelectorAll('[data-stock]').forEach(x=>x.onclick=()=>{const type=x.dataset.stock,cost=type==='drinks'?1500:2200;if(!isLicenseUnlocked('snacks')||state.bank<cost)return;state.bank-=cost;state.inventory[type]+=30;addTransaction('Ürün stoğu',`-${formatMoney(cost)}`,'out');saveGame();renderLaptopOS();updateHUD();});b.querySelector('#start-tournament').onclick=()=>{if(!isLicenseUnlocked('esports')||state.bank<5000)return;state.bank-=5000;state.tournament={active:true,remaining:30};addTransaction('Turnuva katılımı','-5.000 ₺','out');saveGame();renderLaptopOS();updateHUD();};b.querySelectorAll('[data-achievement]').forEach(x=>x.onclick=()=>{const a=achievements.find(q=>q.id===x.dataset.achievement);if(!a||!a.test()||state.achievements.includes(a.id))return;state.achievements.push(a.id);state.bank+=a.reward;state.iToken+=a.i;addTransaction(`Başarım: ${a.n}`,`+${formatMoney(a.reward)}`,'in');saveGame();renderLaptopOS();updateHUD();});}
 if(isMobilePerformanceMode){for(let i=0;i<animatedFans.length;i++)animatedFans[i].visible=false;}
 </script>
+<script>
+// Ekonomi, rekorlar, ürün ve turnuva fiyatları, karar gerektiren olaylar.
+const recordsBeforeReset=state.careerRecords||{highestLevel:1,highestCustomers:0,bestDayRevenue:0,lifetimeIncome:0};
+const hudBeforeRecords=updateHUD;
+function updateCareerRecords(){
+  state.careerRecords=state.careerRecords||{highestLevel:1,highestCustomers:0,bestDayRevenue:0,lifetimeIncome:0};
+  const r=state.careerRecords;
+  r.highestLevel=Math.max(r.highestLevel||1,state.level||1);
+  r.highestCustomers=Math.max(r.highestCustomers||0,state.careerStats.customersServed||0);
+  r.bestDayRevenue=Math.max(r.bestDayRevenue||0,state.bestDayRevenue||0);
+  r.lifetimeIncome=Math.max(r.lifetimeIncome||0,state.careerStats.moneyEarned||0);
+}
+updateHUD=function(){updateCareerRecords();hudBeforeRecords();};
+const resetWithRecords=resetGameWorld;
+resetGameWorld=function(p=0,c=false){const old=JSON.parse(JSON.stringify(state.careerRecords||recordsBeforeReset));resetWithRecords(p,c);if(c){state.careerRecords=old;updateCareerRecords();saveGame();}};
+
+// Her istasyonda %1'lik küçük fiyat adımları; en fazla %10 ek gelir.
+const stationIncomeBeforePrice=getStationIncome;
+getStationIncome=function(st){const p=Math.max(0,Math.min(10,Number(state.stationPrices?.[st.id])||0));return Math.round(stationIncomeBeforePrice(st)*(1+p/100));};
+const ratingBeforePrice=updateCafeRating;
+updateCafeRating=function(st){ratingBeforePrice(st);const p=Math.max(0,Math.min(10,Number(state.stationPrices?.[st.id])||0));if(p)state.rating=Math.max(1,state.rating-p*.0005);};
+const renderBeforePricing=renderLaptopOS;
+renderLaptopOS=function(){renderBeforePricing();if(activeOSTab==='hardware')renderStationPricing();if(activeOSTab==='overview')renderCommerceControls();};
+function renderStationPricing(){
+  const c=document.getElementById('os-content'),owned=stations.filter(s=>s.level>0),panel=document.createElement('section');
+  panel.className='rounded-2xl border border-sky-500/35 bg-slate-900/95 p-3';
+  panel.innerHTML=`<div class="font-extrabold text-sky-200 text-xs">🏷️ Masa Fiyatları</div><div class="text-[10px] text-slate-400 mt-1">Fiyatı her adımda %1 artır. Üst sınır %10; yüksek fiyat kafe puanını çok az etkileyebilir.</div><div class="mt-2 max-h-52 overflow-y-auto flex flex-col gap-1.5">${owned.length?owned.map(s=>{const p=Math.max(0,Math.min(10,Number(state.stationPrices[s.id])||0));return `<div class="flex items-center justify-between gap-2 rounded-xl bg-slate-950/80 px-2 py-1.5"><span class="truncate text-[10px] text-white">${s.name}</span><div class="flex items-center gap-1"><button data-price-step="-1" data-price-id="${s.id}" class="rounded-lg bg-slate-800 px-2 py-1 text-white">−</button><strong class="w-10 text-center text-[10px] text-emerald-300">+${p}%</strong><button data-price-step="1" data-price-id="${s.id}" class="rounded-lg bg-sky-600 px-2 py-1 text-white">+</button></div></div>`;}).join(''):'<div class="text-[10px] text-slate-500">Fiyat belirlemek için önce masa satın al.</div>'}</div>`;
+  c.appendChild(panel);
+  panel.querySelectorAll('[data-price-step]').forEach(btn=>btn.addEventListener('click',()=>{const id=btn.dataset.priceId,old=Number(state.stationPrices[id])||0;state.stationPrices[id]=Math.max(0,Math.min(10,old+Number(btn.dataset.priceStep)));saveGame();renderLaptopOS();updateHUD();}));
+}
+
+function renderCommerceControls(){
+  const c=document.getElementById('os-content'),drink=document.querySelector('#os-content [data-stock="drinks"]');
+  if(drink){
+    const card=drink.parentElement.parentElement,grid=drink.parentElement,editor=document.createElement('div');
+    editor.className='grid grid-cols-2 gap-2 mt-2';
+    editor.innerHTML=`<label class="text-[10px] text-slate-400">İçecek fiyatı<input id="price-drinks" type="number" min="50" max="300" step="5" class="mt-1 w-full rounded-lg bg-slate-950 p-2 text-white" value="${state.productPrices.drinks}"></label><label class="text-[10px] text-slate-400">Atıştırmalık fiyatı<input id="price-snacks" type="number" min="73" max="400" step="5" class="mt-1 w-full rounded-lg bg-slate-950 p-2 text-white" value="${state.productPrices.snacks}"></label>`;
+    card.insertBefore(editor,grid);
+    [['drinks',50,300],['snacks',73,400]].forEach(([id,min,max])=>{const input=editor.querySelector(`#price-${id}`);input.addEventListener('change',()=>{state.productPrices[id]=Math.max(min,Math.min(max,Math.round(Number(input.value)||min)));saveGame();input.value=state.productPrices[id];showToast(`${id==='drinks'?'İçecek':'Atıştırmalık'} satış fiyatı ${formatMoney(state.productPrices[id])} oldu.`);});});
+  }
+  const start=document.getElementById('start-tournament');
+  if(start){
+    const card=start.parentElement,info=card.children[1];
+    if(info)info.textContent=state.tournament.active?`Turnuva sürüyor • ${Math.ceil(state.tournament.remaining)} sn`:`Katılım ${formatMoney(state.tournamentSettings.fee)} • Kazanma ödülü ${formatMoney(state.tournamentSettings.prize)}`;
+    const fields=document.createElement('div');fields.className='grid grid-cols-2 gap-2 my-2';
+    fields.innerHTML=`<label class="text-[10px] text-slate-400">Katılım ücreti<input id="tourney-fee" type="number" min="1000" max="50000" step="500" value="${state.tournamentSettings.fee}" class="mt-1 w-full rounded-lg bg-slate-950 p-2 text-white"></label><label class="text-[10px] text-slate-400">Ödül<input id="tourney-prize" type="number" min="2000" max="250000" step="1000" value="${state.tournamentSettings.prize}" class="mt-1 w-full rounded-lg bg-slate-950 p-2 text-white"></label>`;
+    card.insertBefore(fields,start);start.disabled=state.tournament.active||!isLicenseUnlocked('esports')||state.bank<1000;
+    start.onclick=()=>{const fee=Math.max(1000,Math.min(50000,Math.round(Number(fields.querySelector('#tourney-fee').value)||5000))),prize=Math.max(2000,Math.min(250000,Math.round(Number(fields.querySelector('#tourney-prize').value)||20000)));if(!isLicenseUnlocked('esports')||state.bank<fee||state.tournament.active){showToast('E-spor lisansı ve seçilen katılım ücreti kadar bakiye gerekli.','bg-rose-700/95 border-rose-400');return;}state.tournamentSettings={fee,prize};state.bank-=fee;state.tournament={active:true,remaining:30};addTransaction('E-spor turnuvası katılımı',`-${formatMoney(fee)}`,'out');saveGame();renderLaptopOS();updateHUD();};
+  }
+  const record=document.createElement('div');record.className='rounded-2xl border border-fuchsia-500/25 bg-slate-900 p-3';
+  const r=state.careerRecords;record.innerHTML=`<div class="font-extrabold text-fuchsia-200 text-xs">📈 Kariyer Rekorları</div><div class="grid grid-cols-2 gap-2 mt-2 text-[10px]"><div class="rounded-lg bg-slate-950 p-2">En yüksek seviye<br><b class="text-amber-300">LVL ${r.highestLevel}</b></div><div class="rounded-lg bg-slate-950 p-2">Toplam müşteri<br><b class="text-sky-300">${r.highestCustomers}</b></div><div class="rounded-lg bg-slate-950 p-2">En iyi günlük ciro<br><b class="text-emerald-300">${formatMoney(r.bestDayRevenue)}</b></div><div class="rounded-lg bg-slate-950 p-2">Kariyer geliri<br><b class="text-fuchsia-300">${formatMoney(r.lifetimeIncome)}</b></div></div><div class="mt-2 text-[10px] text-slate-400">Sadık müşteriler: ${state.loyalCustomers} • Bahşiş toplamı: ${formatMoney(state.tipsEarned||0)}</div>`;c.appendChild(record);
+}
+
+// Karar verilebilen rastgele olaylar.
+const incidentModal=document.createElement('div');incidentModal.className='hidden absolute inset-0 z-[55] bg-slate-950/80 flex items-center justify-center p-4';incidentModal.innerHTML='<div class="w-full max-w-sm rounded-3xl border border-amber-400/40 bg-slate-950 p-4 shadow-2xl"><div class="text-[10px] uppercase tracking-widest text-amber-300 font-bold">Beklenmedik Olay</div><h2 id="incident-title" class="mt-2 text-white text-lg font-black"></h2><p id="incident-copy" class="mt-1 text-xs text-slate-300"></p><div id="incident-actions" class="mt-3 grid grid-cols-1 gap-2"></div></div>';document.getElementById('game-wrapper').appendChild(incidentModal);
+let incidentTimer=85,incidentOpen=false;
+function concludeIncident(title,multCash,multRate,timer){activeEvent={title,multCash,multRate,timer};incidentOpen=false;incidentModal.classList.add('hidden');showToast(title,'bg-amber-600/95 border-amber-300');}
+function openIncident(){
+  const choices=['ad','outage','breakdown'];let type=choices[Math.floor(Math.random()*choices.length)],target=stations.filter(s=>s.level>0).sort(()=>Math.random()-.5)[0];if(type==='breakdown'&&!target)type='outage';
+  const configs={ad:['📣 Bir yayıncı kafenin videosunu paylaştı!','Ücretli tanıtım daha çok müşteri getirir; ücretsiz paylaşım daha küçük etki yapar.'],outage:['⚡ Elektrik kesildi!','Jeneratöre para verip hizmeti koruyabilir veya kesintiye katlanabilirsin.'],breakdown:[`🔧 ${target?.name||'Bir cihaz'} arızalandı!`,'Hemen bakım yaptırabilir ya da arızalı cihazla devam edebilirsin.']};
+  document.getElementById('incident-title').textContent=configs[type][0];document.getElementById('incident-copy').textContent=configs[type][1];
+  const actions=document.getElementById('incident-actions');
+  if(type==='ad')actions.innerHTML='<button data-choice="paid" class="rounded-xl bg-fuchsia-600 p-3 text-left text-xs font-bold text-white">Tanıtım satın al • 2.500 ₺</button><button data-choice="free" class="rounded-xl bg-slate-800 p-3 text-left text-xs font-bold text-white">Ücretsiz paylaşım yap</button>';
+  if(type==='outage')actions.innerHTML='<button data-choice="paid" class="rounded-xl bg-emerald-600 p-3 text-left text-xs font-bold text-white">Jeneratör kirala • 1.800 ₺</button><button data-choice="wait" class="rounded-xl bg-slate-800 p-3 text-left text-xs font-bold text-white">Kesintiyi bekle</button>';
+  if(type==='breakdown')actions.innerHTML='<button data-choice="paid" class="rounded-xl bg-emerald-600 p-3 text-left text-xs font-bold text-white">Teknisyen çağır • 1.200 ₺</button><button data-choice="wait" class="rounded-xl bg-slate-800 p-3 text-left text-xs font-bold text-white">Şimdilik devam et</button>';
+  actions.querySelectorAll('[data-choice]').forEach(btn=>btn.onclick=()=>{
+    const choice=btn.dataset.choice,paid=choice==='paid';
+    if(type==='ad'){if(paid&&state.bank<2500){showToast('Tanıtım için bankada 2.500 ₺ gerekli.','bg-rose-700/95 border-rose-400');return;}if(paid){state.bank-=2500;addTransaction('Yayıncı tanıtımı','-2.500 ₺','out');}concludeIncident(paid?'📣 Ücretli tanıtım yayında!':'📱 Ücretsiz paylaşım yayıldı!',paid?1.28:1.12,paid?1.24:1.10,24);}
+    else if(type==='outage'){if(paid&&state.bank<1800){showToast('Jeneratör için bankada 1.800 ₺ gerekli.','bg-rose-700/95 border-rose-400');return;}if(paid){state.bank-=1800;addTransaction('Jeneratör kiralama','-1.800 ₺','out');concludeIncident('🔋 Jeneratör devrede; kesinti önlendi.',1.04,1.02,18);}else concludeIncident('⚡ Kesinti sürüyor; müşteri akışı yavaşladı.',.76,.82,22);}
+    else{if(paid&&state.bank<1200){showToast('Bakım için bankada 1.200 ₺ gerekli.','bg-rose-700/95 border-rose-400');return;}if(paid){state.bank-=1200;target.wear=Math.max(0,target.wear-25);addTransaction('Acil cihaz bakımı','-1.200 ₺','out');concludeIncident('🔧 Cihaz onarıldı; verim geri geldi.',1.06,1.04,18);}else{target.wear=Math.min(100,target.wear+30);concludeIncident('🔧 Cihaz arızası sürüyor; verim düştü.',.90,.92,22);}}
+    saveGame();updateHUD();
+  });
+  incidentOpen=true;incidentModal.classList.remove('hidden');
+}
+const dayWithIncidents=updateDayAndEvents;
+updateDayAndEvents=function(dt){if(incidentOpen)return;dayWithIncidents(dt);const visualMinutes=540+Math.min(1,state.dayTime/DAY_DURATION)*900;scene.background.setHex(visualMinutes>=19*60?0x10172b:visualMinutes>=16*60?0x1c2040:0x172b45);scene.fog.color.copy(scene.background);scene.fog.density=isMobilePerformanceMode?.0065:.0075;sunLight.intensity=Math.min(isMobilePerformanceMode?1.28:1.5,sunLight.intensity*1.22);hemiLight.intensity=Math.min(1.15,hemiLight.intensity*1.28);if(isEndOfDayModalOpen||incidentOpen||!document.getElementById('tutorial-modal').classList.contains('hidden'))return;incidentTimer-=dt;if(incidentTimer<=0&&!activeEvent){incidentTimer=90;openIncident();}};
+const playerWithIncidents=updatePlayer;updatePlayer=function(dt){if(!incidentOpen)playerWithIncidents(dt);};
+
+// Daha aydınlık ve net 3D sahne: sabit ışık ayarları değişir, yeni ağır efekt eklenmez.
+renderer.toneMappingExposure=1.27;scene.fog.density=isMobilePerformanceMode?.0065:.0075;
+if(!isMobilePerformanceMode){receptionLight.intensity=1.35;gamingLightLeft.intensity=1.45;gamingLightRight.intensity=1.45;gamingLightBack.intensity=1.35;}
+</script>
+</body>
 </body>
 </html>
