@@ -154,6 +154,11 @@
       #game-wrapper > .absolute.top-0 { padding: 0.4rem; gap: 0.35rem; }
       .glass-hud { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
     }
+    @media (pointer: coarse), (max-width: 768px) {
+      .glass-hud { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+      .glow-i { animation: none; }
+      #game-wrapper::after { background: none; box-shadow: none; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
     }
@@ -477,7 +482,15 @@ async function requestScreenWakeLock() {
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') requestScreenWakeLock();
+  if (document.visibilityState === 'visible') {
+    requestScreenWakeLock();
+    lastTime = 0;
+    lastRenderAt = 0;
+  } else {
+    saveGame();
+    lastTime = 0;
+    lastRenderAt = 0;
+  }
 });
 requestScreenWakeLock();
 
@@ -1066,18 +1079,25 @@ const laptopScreenTex = createScreenTexture('laptop');
 const canvas3d = document.getElementById('gameCanvas');
 const joyCanvas = document.getElementById('joystickCanvas');
 const joyCtx = joyCanvas.getContext('2d');
+const isMobilePerformanceMode = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+const maxRenderPixelRatio = isMobilePerformanceMode ? 1.25 : 2;
+const getRenderPixelRatio = () => Math.min(window.devicePixelRatio || 1, maxRenderPixelRatio);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b132b);
 scene.fog = new THREE.FogExp2(0x0b132b, 0.010);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 190);
-const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true;
+const renderer = new THREE.WebGLRenderer({
+  canvas: canvas3d,
+  antialias: !isMobilePerformanceMode,
+  powerPreference: isMobilePerformanceMode ? 'low-power' : 'high-performance'
+});
+renderer.shadowMap.enabled = !isMobilePerformanceMode;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(getRenderPixelRatio());
 renderer.outputEncoding = THREE.sRGBEncoding;
 
 (function setupEnvironmentReflections() {
@@ -1115,9 +1135,9 @@ scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
 sunLight.position.set(12, 26, 18);
-sunLight.castShadow = true;
-sunLight.shadow.mapSize.width = 2048;
-sunLight.shadow.mapSize.height = 2048;
+sunLight.castShadow = !isMobilePerformanceMode;
+sunLight.shadow.mapSize.width = isMobilePerformanceMode ? 512 : 2048;
+sunLight.shadow.mapSize.height = isMobilePerformanceMode ? 512 : 2048;
 sunLight.shadow.camera.near = 2;
 sunLight.shadow.camera.far = 70;
 const dShadow = 25;
@@ -1143,6 +1163,13 @@ scene.add(gamingLightRight);
 const gamingLightBack = new THREE.PointLight(0x38bdf8, 1.15, 24);
 gamingLightBack.position.set(0, 4.2, -9.5);
 scene.add(gamingLightBack);
+
+if (isMobilePerformanceMode) {
+  receptionLight.visible = false;
+  gamingLightLeft.intensity = 0.8;
+  gamingLightRight.visible = false;
+  gamingLightBack.visible = false;
+}
 
 function matPBR(color, roughness = 0.5, metalness = 0.15, map = null, emissive = 0x000000, emissiveIntensity = 0, bumpMap = null, bumpScale = 0.02) {
   return new THREE.MeshStandardMaterial({
@@ -2356,6 +2383,7 @@ const particleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
 
 function spawn3DParticleBurst(pos, colorHex, count = 10) {
   const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+  mat.userData.particlesRemaining = count;
   for (let i = 0; i < count; i++) {
     const mesh = new THREE.Mesh(particleGeo, mat);
     mesh.position.set(pos.x, pos.y + 0.65, pos.z);
@@ -2385,6 +2413,8 @@ function updateParticles3D(dt) {
     p.mesh.scale.setScalar(Math.max(0.01, p.life / 0.65));
     if (p.life <= 0) {
       scene.remove(p.mesh);
+      p.mesh.material.userData.particlesRemaining -= 1;
+      if (p.mesh.material.userData.particlesRemaining <= 0) p.mesh.material.dispose();
       particles3D.splice(i, 1);
     }
   }
@@ -3775,6 +3805,8 @@ document.getElementById('btn-reset-save').addEventListener('click', () => {
 
 // --- 3D -> 2D DÜNYA ETİKETLERİ & HUD ---
 const tempVec = new THREE.Vector3();
+const laptopLabelWorldPos = new THREE.Vector3();
+const stationLabelWorldPos = new THREE.Vector3();
 function projectToScreen(worldPos) {
   tempVec.copy(worldPos);
   tempVec.project(camera);
@@ -3788,7 +3820,7 @@ function projectToScreen(worldPos) {
 }
 
 function updateWorldLabels() {
-  const lapScreen = projectToScreen(new THREE.Vector3(deskPos.x - 0.2, 1.75, deskPos.z));
+  const lapScreen = projectToScreen(laptopLabelWorldPos.set(deskPos.x - 0.2, 1.75, deskPos.z));
   if (lapScreen.visible) {
     laptopLabelEl.style.display = 'block';
     laptopLabelEl.style.left = `${lapScreen.x}px`;
@@ -3802,7 +3834,7 @@ function updateWorldLabels() {
       st.labelEl.style.display = 'none';
       return;
     }
-    const screen = projectToScreen(new THREE.Vector3(st.cashX, 0.95, st.cashZ));
+    const screen = projectToScreen(stationLabelWorldPos.set(st.cashX, 0.95, st.cashZ));
     if (!screen.visible) {
       st.labelEl.style.display = 'none';
       return;
@@ -3847,11 +3879,12 @@ function handleResize() {
   const wrapper = document.getElementById('game-wrapper');
   const w = wrapper.clientWidth;
   const h = wrapper.clientHeight;
+  renderer.setPixelRatio(getRenderPixelRatio());
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = getRenderPixelRatio();
   joyCanvas.width = w * dpr;
   joyCanvas.height = h * dpr;
   joyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3860,8 +3893,16 @@ window.addEventListener('resize', handleResize);
 handleResize();
 
 function renderJoystick2D() {
+  if (!joystick.active) {
+    if (joystickWasDrawn) {
+      joyCtx.clearRect(0, 0, joyCanvas.clientWidth, joyCanvas.clientHeight);
+      joystickWasDrawn = false;
+    }
+    return;
+  }
+
   joyCtx.clearRect(0, 0, joyCanvas.clientWidth, joyCanvas.clientHeight);
-  if (!joystick.active) return;
+  joystickWasDrawn = true;
 
   joyCtx.beginPath();
   joyCtx.arc(joystick.startX, joystick.startY, joystick.maxRadius, 0, Math.PI * 2);
@@ -3879,14 +3920,32 @@ function renderJoystick2D() {
 
 // --- ANA 3D DÖNGÜ ---
 let lastTime = 0;
+let lastRenderAt = 0;
 let autosaveTimer = 0;
+let hudUpdateTimer = 0;
+let labelsUpdateTimer = 0;
+let joystickWasDrawn = false;
 const camTargetPos = new THREE.Vector3();
 const camLookTarget = new THREE.Vector3();
+const mobileFrameInterval = 1000 / 30;
 
 function animate(timestamp) {
+  if (document.visibilityState === 'hidden') {
+    lastTime = 0;
+    lastRenderAt = 0;
+    requestAnimationFrame(animate);
+    return;
+  }
+
+  if (isMobilePerformanceMode && lastRenderAt && timestamp - lastRenderAt < mobileFrameInterval) {
+    requestAnimationFrame(animate);
+    return;
+  }
+
   if (!lastTime) lastTime = timestamp;
   const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
   lastTime = timestamp;
+  lastRenderAt = timestamp;
 
   autosaveTimer += dt;
   if (autosaveTimer >= 10) {
@@ -3914,8 +3973,16 @@ function animate(timestamp) {
   camera.lookAt(camLookTarget);
 
   renderer.render(scene, camera);
-  updateWorldLabels();
-  updateHUD();
+  labelsUpdateTimer += dt;
+  if (labelsUpdateTimer >= 0.1) {
+    labelsUpdateTimer = 0;
+    updateWorldLabels();
+  }
+  hudUpdateTimer += dt;
+  if (hudUpdateTimer >= 0.25) {
+    hudUpdateTimer = 0;
+    updateHUD();
+  }
   renderJoystick2D();
 
   requestAnimationFrame(animate);
