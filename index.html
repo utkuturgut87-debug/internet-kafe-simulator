@@ -278,6 +278,10 @@
     </button>
   </div>
 
+  <div id="moneylender-prompt-wrap" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
+    <button id="btn-open-moneylender" class="btn-press px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-600 to-rose-700 text-white font-bold text-sm shadow-xl border border-amber-200/50">🕴️ Tefeciyle Konuş</button>
+  </div>
+
   <div id="game-complete-prompt-wrap" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
     <button id="btn-open-game-complete-center" class="pointer-events-auto btn-press px-6 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-slate-950 font-black text-sm sm:text-base shadow-[0_12px_36px_rgba(245,158,11,0.45)] border border-amber-100/70">🏆 Oyunu Bitir • Kariyer İstatistikleri</button>
   </div>
@@ -421,7 +425,7 @@
         </div>
 
         <!-- 7 Sekme -->
-        <div class="grid grid-cols-7 gap-1 p-1.5 bg-slate-900/95 border-b border-slate-800">
+        <div class="grid grid-cols-8 gap-1 p-1.5 bg-slate-900/95 border-b border-slate-800">
           <button data-tab="overview" class="os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-sky-600 text-white shadow relative">
             <span class="text-sm leading-none">📊</span>
             <span>Özet</span>
@@ -1216,7 +1220,7 @@ const canvas3d = document.getElementById('gameCanvas');
 const joyCanvas = document.getElementById('joystickCanvas');
 const joyCtx = joyCanvas.getContext('2d');
 const isMobilePerformanceMode = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
-const maxRenderPixelRatio = isMobilePerformanceMode ? 1.25 : 2;
+const maxRenderPixelRatio = isMobilePerformanceMode ? 1.0 : 2;
 const getRenderPixelRatio = () => Math.min(window.devicePixelRatio || 1, maxRenderPixelRatio);
 
 const scene = new THREE.Scene();
@@ -1668,10 +1672,10 @@ posRing.rotation.x = -Math.PI / 2;
 posRing.position.set(posZonePos.x, 0.035, posZonePos.z);
 scene.add(posRing);
 
-const bankZonePos = new THREE.Vector3(-1.9, 0, 10.2);
+const bankZonePos = new THREE.Vector3(9.15, 0, 3.0);
 const bankAtmGroup = new THREE.Group();
 bankAtmGroup.position.copy(bankZonePos);
-bankAtmGroup.rotation.y = Math.PI;
+bankAtmGroup.rotation.y = -Math.PI / 2;
 scene.add(bankAtmGroup);
 const bankAtmBase = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.16, 0.72), matPBR(0x0f172a, 0.35, 0.55));
 bankAtmBase.position.y = 0.08;
@@ -4637,10 +4641,10 @@ function animate(timestamp) {
   updateLoanSystem(dt);
   updateParticles3D(dt);
 
-  for (let i = 0; i < animatedFans.length; i++) {
-    animatedFans[i].rotation.z += dt * 8;
+  if (!isMobilePerformanceMode) {
+    for (let i = 0; i < animatedFans.length; i++) animatedFans[i].rotation.z += dt * 8;
+    dustPoints.rotation.y += dt * 0.03;
   }
-  dustPoints.rotation.y += dt * 0.03;
 
   const mode = cameraModes[currentCamMode];
   camTargetPos.copy(playerState.pos).add(mode.offset);
@@ -4651,12 +4655,12 @@ function animate(timestamp) {
 
   renderer.render(scene, camera);
   labelsUpdateTimer += dt;
-  if (labelsUpdateTimer >= 0.1) {
+  if (labelsUpdateTimer >= (isMobilePerformanceMode ? 0.28 : 0.1)) {
     labelsUpdateTimer = 0;
     updateWorldLabels();
   }
   hudUpdateTimer += dt;
-  if (hudUpdateTimer >= 0.25) {
+  if (hudUpdateTimer >= (isMobilePerformanceMode ? 0.45 : 0.25)) {
     hudUpdateTimer = 0;
     updateHUD();
   }
@@ -4676,6 +4680,79 @@ if (document.readyState === 'complete') {
 } else {
   window.addEventListener('DOMContentLoaded', startGame);
 }
+</script>
+<script>
+// Şubeleşme, tefeci/güvenlik, turnuva, sadakat, başarımlar ve eğitim.
+const EXT_DEFAULTS = {
+  branches:{downtown:{owned:false,manager:false},campus:{owned:false,manager:false},coast:{owned:false,manager:false}},
+  moneylender:{active:false,principal:0,dueDay:0,thiefDispatched:false,thiefInProgress:false},
+  inventory:{drinks:0,snacks:0}, tournament:{active:false,remaining:0}, tutorialSeen:false,
+  loyalCustomers:0, branchRevenue:0, bestDayRevenue:0, achievements:[]
+};
+function initExtensionState(reset=false){
+  let saved={}; try{saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')||{};}catch(e){}
+  Object.keys(EXT_DEFAULTS).forEach(k=>{
+    const d=EXT_DEFAULTS[k];
+    state[k]=reset||state[k]===undefined?(Array.isArray(d)?d.slice():d&&typeof d==='object'?JSON.parse(JSON.stringify(d)):d):state[k];
+    if(!reset&&saved[k]!==undefined) state[k]=Array.isArray(d)?(Array.isArray(saved[k])?saved[k]:state[k]):d&&typeof d==='object'?Object.assign(state[k],saved[k]||{}):saved[k];
+  });
+  if(!state.staff.security){state.staff.security={hired:false,level:1,maxLevel:8,hireCost:16500,reqLvl:8,wagePerMin:110,shirt:0x0f766e,roleName:'Güvenlik Görevlisi',desc:'Tefecinin gönderdiği hırsızı kapıda yakalar; pahalı eşyalarını korur.'};if(saved.staff?.security)Object.assign(state.staff.security,saved.staff.security);}
+}
+initExtensionState();
+const branchDefs=[
+  {id:'downtown',name:'Şehir Merkezi',icon:'🏙️',x:25,y:28,req:5,cost:85000,managerCost:26000,wage:1200,rate:.10},
+  {id:'campus',name:'Üniversite Kampüsü',icon:'🎓',x:73,y:24,req:9,cost:260000,managerCost:64000,wage:2600,rate:.16},
+  {id:'coast',name:'Sahil Bulvarı',icon:'🌊',x:57,y:76,req:14,cost:780000,managerCost:145000,wage:5200,rate:.23}
+];
+const saveCore=saveGame; saveGame=function(){saveCore();};
+const resetCore=resetGameWorld; resetGameWorld=function(p=0,c=false){const seen=state.tutorialSeen;resetCore(p,c);initExtensionState(true);state.tutorialSeen=!!seen;syncStaffVisuals();saveGame();showTutorial();};
+
+// Banka: birinci salonun en sağ üstü. Banka ekranında yalnızca bakiye/yatırma ve kredi bulunur.
+bankZonePos.set(9.15,0,3.0);bankAtmGroup.position.copy(bankZonePos);bankAtmGroup.rotation.y=-Math.PI/2;bankRing.position.set(bankZonePos.x,.035,bankZonePos.z);bankLabelEl.textContent='🏦 Banka • Kredi';
+const syncStaffCore=syncStaffVisuals;syncStaffVisuals=function(){syncStaffCore();if(staffActors.security)staffActors.security.charObj.grp.position.set(-8.65,0,7.4);};syncStaffVisuals();
+const lenderPos=new THREE.Vector3(-8.75,0,10.55), lender=createHumanCharacter(0x78350f,0x1f2937,0x111827,false);
+lender.grp.position.copy(lenderPos);scene.add(lender.grp);
+const lenderRing=new THREE.Mesh(new THREE.RingGeometry(.58,.76,24),new THREE.MeshBasicMaterial({color:0xf59e0b,side:THREE.DoubleSide}));lenderRing.rotation.x=-Math.PI/2;lenderRing.position.set(lenderPos.x,.04,lenderPos.z);scene.add(lenderRing);
+const lenderLabel=document.createElement('div');lenderLabel.className='absolute -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-xl bg-slate-950/90 border border-amber-400/60 text-amber-200 text-[10px] font-bold whitespace-nowrap shadow-lg';lenderLabel.textContent='🕴️ Tefeci • 3 gün vade';document.getElementById('world-labels').appendChild(lenderLabel);
+const lenderPrompt=document.createElement('div');lenderPrompt.id='lender-prompt';lenderPrompt.className='hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-auto';lenderPrompt.innerHTML='<button id="lender-open" class="btn-press px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-700 text-white font-bold text-sm shadow-xl">🕴️ Tefeciyle Konuş</button>';document.getElementById('game-wrapper').appendChild(lenderPrompt);
+const lenderModal=document.createElement('div');lenderModal.className='hidden absolute inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-3';lenderModal.innerHTML='<div class="w-full max-w-md rounded-3xl border border-amber-500/40 bg-slate-950 p-4"><div class="flex justify-between text-white font-extrabold"><span>🕴️ Tefeci</span><button id="lender-close" class="rounded-lg bg-slate-800 px-3 py-2">✕</button></div><div id="lender-content" class="mt-3 flex flex-col gap-2"></div></div>';document.getElementById('game-wrapper').appendChild(lenderModal);
+function renderLender(){const box=document.getElementById('lender-content'),m=state.moneylender;if(m.active){box.innerHTML=`<div class="rounded-xl bg-slate-900 p-3 text-sm text-slate-200">Borç: <b class="text-emerald-300">${formatMoney(m.principal)}</b><br>Faiz: %0 • Son ödeme: ${m.dueDay}. gün<br><span class="text-rose-300">${state.day>m.dueDay?'Vade geçti, hırsız gönderilebilir.':'Vade geçerse en pahalı cihazın hedef olur.'}</span></div><button id="lender-repay" class="rounded-xl bg-emerald-500 py-3 font-extrabold text-slate-950">Borcu Öde • ${formatMoney(m.principal)}</button>`;document.getElementById('lender-repay').onclick=()=>{if(state.bank<m.principal){showToast('Bankada borcu kapatacak para yok.','bg-rose-700/95 border-rose-400');return;}state.bank-=m.principal;state.moneylender=JSON.parse(JSON.stringify(EXT_DEFAULTS.moneylender));addTransaction('Tefeci borcu kapatıldı',`-${formatMoney(m.principal)}`,'out');saveGame();renderLender();updateHUD();};return;}
+const offers=[{n:12000,l:1},{n:42000,l:6},{n:125000,l:12}];box.innerHTML=`<p class="text-xs text-slate-300">Faiz yok; borcu 3 oyun günü içinde kapat. Vade geçerse hırsız gönderirim. Güvenlik bunu durdurabilir.</p>${offers.map(o=>`<button data-lender-loan="${o.n}" data-level="${o.l}" class="rounded-xl border border-amber-500/30 bg-slate-900 p-3 text-left text-white">${formatMoney(o.n)} al <span class="float-right text-amber-300">LVL ${o.l} • 3 gün</span></button>`).join('')}`;box.querySelectorAll('[data-lender-loan]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lenderLoan,l=+b.dataset.level;if(state.level<l)return;state.moneylender={active:true,principal:n,dueDay:state.day+3,thiefDispatched:false,thiefInProgress:false};state.bank+=n;addTransaction('Tefeciden faizsiz borç',`+${formatMoney(n)}`,'in');saveGame();renderLender();updateHUD();showToast(`Borç alındı. ${state.day+3}. güne kadar öde.`,'bg-amber-700/95 border-amber-300');});}
+document.getElementById('lender-open').onclick=()=>{renderLender();lenderModal.classList.remove('hidden');};document.getElementById('lender-close').onclick=()=>lenderModal.classList.add('hidden');
+const playerCore=updatePlayer;updatePlayer=function(dt){playerCore(dt);const blocked=!document.getElementById('laptop-modal').classList.contains('hidden')||isEndOfDayModalOpen;const near=!blocked&&Math.hypot(playerState.pos.x-lenderPos.x,playerState.pos.z-lenderPos.z)<1.65;lenderPrompt.classList.toggle('hidden',!near);lenderRing.scale.setScalar(1+Math.sin(Date.now()*.006)*.05);};
+const labelsCore=updateWorldLabels;updateWorldLabels=function(){labelsCore();const p=projectToScreen(new THREE.Vector3(lenderPos.x,2,lenderPos.z));lenderLabel.style.display=p.visible?'block':'none';if(p.visible){lenderLabel.style.left=`${p.x}px`;lenderLabel.style.top=`${p.y}px`;}};
+
+// Vadesi geçmiş borçta hırsız en pahalı açık istasyona gider; güvenlik onu durdurur.
+let thiefActor=null;function dispatchThief(){const m=state.moneylender;if(!m.active||m.thiefDispatched||state.day<=m.dueDay)return;const t=stations.filter(s=>s.level>0).sort((a,b)=>b.baseCost*Math.pow(1.68,b.level)-a.baseCost*Math.pow(1.68,a.level))[0];m.thiefDispatched=true;if(!t){showToast('Tefecinin hırsız göndermesine rağmen çalınacak cihaz yok.','bg-rose-700/95 border-rose-300');saveGame();return;}m.thiefTarget=t.id;m.thiefInProgress=true;const c=createHumanCharacter(0x111827,0x020617,0x020617,false);c.grp.position.set(0,0,14.5);scene.add(c.grp);thiefActor={charObj:c,target:t.id,time:0,walk:0};showToast(state.staff.security.hired?'🚨 Hırsız geldi; güvenlik müdahale ediyor!':'🚨 Tefecinin hırsızı salona girdi!','bg-rose-800/95 border-rose-300');saveGame();}
+function updateThief(dt){const a=thiefActor;if(!a||isEndOfDayModalOpen)return;a.time+=dt;const g=a.charObj.grp;if(state.staff.security.hired&&a.time>1){const s=staffActors.security?.charObj.grp,tx=s?s.position.x:-8.65,tz=s?s.position.z:7.4,d=animateCharWalk({charObj:a.charObj,walkTime:a.walk},tx-g.position.x,tz-g.position.z,6,dt);if(d<1.4||a.time>4){scene.remove(g);thiefActor=null;state.moneylender.thiefInProgress=false;saveGame();showToast('🛡️ Güvenlik hırsızı yakaladı; eşya korundu.','bg-emerald-700/95 border-emerald-300');}return;}const t=stations.find(s=>s.id===a.target);if(!t||t.level<=0){scene.remove(g);thiefActor=null;state.moneylender.thiefInProgress=false;return;}const d=animateCharWalk({charObj:a.charObj,walkTime:a.walk},t.x-g.position.x,t.z-g.position.z,3.8,dt);if(d<1){t.level=0;t.cashPile=0;t.occupant=null;state.stationLevels[t.id]=0;rebuildStationVisual(t);rebuildCashPileVisual(t);scene.remove(g);thiefActor=null;state.moneylender.thiefInProgress=false;saveGame();updateHUD();showToast(`🦹 Hırsız en değerli cihazını çaldı: ${t.name||'istasyon'}!`,'bg-rose-800/95 border-rose-300');}}
+const staffCore=updateStaff;updateStaff=function(dt){staffCore(dt);updateThief(dt);};document.getElementById('btn-next-day').addEventListener('click',dispatchThief);if(state.moneylender.thiefInProgress&&state.day>state.moneylender.dueDay){state.moneylender.thiefDispatched=false;dispatchThief();}
+
+// Şehir haritası ve şube müdürleri: müdür işe alınmadan şube gelir getirmez.
+const branches=[{id:'downtown',name:'Şehir Merkezi',icon:'🏙️',x:25,y:28,req:5,cost:85000,mc:26000,wage:1200,rate:.10},{id:'campus',name:'Üniversite Kampüsü',icon:'🎓',x:73,y:24,req:9,cost:260000,mc:64000,wage:2600,rate:.16},{id:'coast',name:'Sahil Bulvarı',icon:'🌊',x:57,y:76,req:14,cost:780000,mc:145000,wage:5200,rate:.23}];
+const bar=document.querySelector('#laptop-modal .grid.grid-cols-8'),branchBtn=document.createElement('button');branchBtn.dataset.tab='branches';branchBtn.className='os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300';branchBtn.innerHTML='<span class="text-sm">🗺️</span><span>Şubeler</span>';bar.appendChild(branchBtn);branchBtn.onclick=()=>{activeOSTab='branches';renderLaptopOS();};
+function renderBranches(){const c=document.getElementById('os-content');const cards=branches.map(b=>{const x=state.branches[b.id];return `<div class="rounded-2xl border border-slate-800 bg-slate-900 p-3"><b class="text-white">${b.icon} ${b.name}</b><div class="text-[10px] text-slate-400 mt-1">LVL ${b.req} • Günlük ciro payı %${b.rate*100} • Müdür maaşı ${formatMoney(b.wage)}</div>${!x.owned?`<button data-buy-branch="${b.id}" class="mt-2 w-full rounded-xl bg-sky-600 p-2 text-xs font-bold text-white">Şube al • ${formatMoney(b.cost)}</button>`:!x.manager?`<button data-hire-manager="${b.id}" class="mt-2 w-full rounded-xl bg-emerald-600 p-2 text-xs font-bold text-white">Müdür al • ${formatMoney(b.mc)}</button>`:'<div class="mt-2 text-xs text-emerald-300">✅ Müdür şubeyi yönetiyor</div>'}</div>`;}).join('');c.innerHTML=`<div class="rounded-2xl border border-sky-500/30 bg-slate-900 p-3"><b class="text-sky-200">🌐 Şube Haritası</b><div class="relative mt-2 h-40 overflow-hidden rounded-xl border border-sky-400/20" style="background:radial-gradient(circle,#1e3a5f,#07101e)"><div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center">🏢<div class="text-[8px]">ANA SALON</div></div>${branches.map(b=>`<div class="absolute -translate-x-1/2 -translate-y-1/2 text-center" style="left:${b.x}%;top:${b.y}%">${state.branches[b.id].manager?'📍':'⚪'}<div class="text-[8px] text-white">${b.name}</div></div>`).join('')}</div><div class="text-[10px] text-emerald-300 mt-2">Şubeler toplamı: ${formatMoney(state.branchRevenue)}</div></div>${cards}`;c.querySelectorAll('[data-buy-branch]').forEach(btn=>btn.onclick=()=>{const b=branches.find(x=>x.id===btn.dataset.buyBranch);if(state.level<b.req||state.bank<b.cost)return;state.bank-=b.cost;state.branches[b.id].owned=true;addTransaction(`${b.name} şubesi`,`-${formatMoney(b.cost)}`,'out');saveGame();renderLaptopOS();updateHUD();});c.querySelectorAll('[data-hire-manager]').forEach(btn=>btn.onclick=()=>{const b=branches.find(x=>x.id===btn.dataset.hireManager);if(!state.branches[b.id].owned||state.bank<b.mc)return;state.bank-=b.mc;state.branches[b.id].manager=true;addTransaction(`${b.name} müdürü`,`-${formatMoney(b.mc)}`,'out');saveGame();renderLaptopOS();updateHUD();});}
+const osCore=renderLaptopOS;renderLaptopOS=function(){osCore();if(activeOSTab==='branches')renderBranches();if(activeOSTab==='bank'){const c=document.getElementById('os-content');[...c.children].forEach(x=>{if((x.textContent||'').includes('Son Kart Hareketleri'))x.remove();});}};
+const wagesCore=getEstimatedDailyWages;getEstimatedDailyWages=function(){return wagesCore()+branches.reduce((s,b)=>s+(state.branches[b.id]?.manager?b.wage:0),0);};
+const eodCore=triggerEndOfDay;triggerEndOfDay=function(){let gross=0;branches.forEach(b=>{if(state.branches[b.id]?.manager)gross+=Math.round(getAverageDailyRevenue()*b.rate);});if(gross){const tax=Math.round(gross*.2);state.bank+=gross-tax;state.branchRevenue+=gross;state.dailyStats.revenue+=gross;state.dailyStats.taxPaid+=tax;state.careerStats.moneyEarned+=gross;state.careerStats.totalTaxes+=tax;addTransaction('Şube günlük geliri',`+${formatMoney(gross-tax)}`,'in');addTransaction('Şube gelir vergisi',`-${formatMoney(tax)}`,'out');}state.bestDayRevenue=Math.max(state.bestDayRevenue||0,state.dailyStats.revenue||0);eodCore();};
+const completeCore=isGameComplete;isGameComplete=function(){return completeCore()&&branches.every(b=>state.branches[b.id]?.owned&&state.branches[b.id]?.manager);};
+
+// İlk girişte üç adımlık, geçilebilir eğitim.
+const tutorial=[['🚶 Hareket et','Ekranı sürükle veya WASD/ok tuşlarıyla yürü. Masaların yanındaki nakitleri topla.'],['💻 İşletmeni büyüt','Patron masasındaki laptopta bilgisayar, lisans ve ekip satın al. Nakitini salonun sağ üstündeki bankaya yatır.'],['🛡️ Borç riskini yönet','Tefeci borcunu 3 günde öde. Vade geçerse hırsız en değerli cihazına gider; ekip sekmesinden güvenlik al.']];let tutorialStep=0;
+const tModal=document.createElement('div');tModal.className='hidden absolute inset-0 z-[60] bg-slate-950/80 flex items-center justify-center p-4';tModal.innerHTML='<div class="w-full max-w-sm rounded-3xl border border-sky-400/40 bg-slate-950 p-5"><div class="text-[10px] uppercase tracking-widest text-sky-300 font-bold">Kısa eğitim</div><div id="tutorial-content" class="mt-3"></div><div class="flex gap-2 mt-4"><button id="tutorial-skip" class="flex-1 rounded-xl bg-slate-800 py-2 text-slate-300">Geç</button><button id="tutorial-next" class="flex-1 rounded-xl bg-sky-500 py-2 font-extrabold text-slate-950">Sonraki</button></div></div>';document.getElementById('game-wrapper').appendChild(tModal);
+function paintTutorial(){const x=tutorial[tutorialStep];document.getElementById('tutorial-content').innerHTML=`<h2 class="text-white text-lg font-extrabold">${x[0]}</h2><p class="text-sm text-slate-300 mt-2">${x[1]}</p><div class="text-[10px] text-slate-500 mt-3">${tutorialStep+1} / ${tutorial.length}</div>`;document.getElementById('tutorial-next').textContent=tutorialStep===tutorial.length-1?'Başla':'Sonraki';}
+function showTutorial(){if(state.tutorialSeen)return;tutorialStep=0;paintTutorial();tModal.classList.remove('hidden');}function endTutorial(){state.tutorialSeen=true;tModal.classList.add('hidden');saveGame();}
+document.getElementById('tutorial-skip').onclick=endTutorial;document.getElementById('tutorial-next').onclick=()=>{if(tutorialStep===tutorial.length-1)endTutorial();else{tutorialStep++;paintTutorial();}};requestAnimationFrame(showTutorial);
+
+// Turnuva, ürün stoğu, sadık müşteriler, kariyer rekoru ve başarımlar.
+const dayCore=updateDayAndEvents;let extraEventTimer=60;updateDayAndEvents=function(dt){dayCore(dt);if(isEndOfDayModalOpen)return;extraEventTimer-=dt;if(extraEventTimer<=0&&!activeEvent){extraEventTimer=72;const es=[{title:'📣 Yayıncı kafe tanıttı! Gelir +%25',multCash:1.25,multRate:1.16,timer:22},{title:'🧰 Tedarikçi indirimi! Akış +%20',multCash:1.05,multRate:1.2,timer:24},{title:'⚡ Kısa elektrik kesintisi! Verim -%25',multCash:.75,multRate:.88,timer:18}];activeEvent=es[Math.floor(Math.random()*es.length)];showToast(activeEvent.title,'bg-amber-600/95 border-amber-300');}if(state.tournament.active){state.tournament.remaining-=dt;if(state.tournament.remaining<=0){state.tournament.active=false;const won=Math.random()<Math.min(.78,.28+state.rating*.08+state.level*.008),prize=won?18000+state.level*700:3500;state.bank+=prize;state.dailyStats.revenue+=prize;state.careerStats.moneyEarned+=prize;addTransaction('Turnuva ödülü',`+${formatMoney(prize)}`,'in');showToast(won?`🏆 Turnuvayı kazandın! +${formatMoney(prize)}`:`Turnuva bitti • ${formatMoney(prize)} ödül`,'bg-amber-600/95 border-amber-300');saveGame();}}};
+const ratingCore=updateCafeRating;updateCafeRating=function(s){ratingCore(s);if(state.rating>=4.1&&state.loyalCustomers<25&&Math.random()<.16)state.loyalCustomers++;};
+const spawnCore=spawnCustomer;spawnCustomer=function(){if(isMobilePerformanceMode&&customers.length>=7)return;const n=customers.length;spawnCore();if(customers.length>n&&state.loyalCustomers&&Math.random()<Math.min(.38,state.loyalCustomers*.016)){const c=customers[customers.length-1];c.tier='REGULAR';c.incomeMult*=1.12;c.litterChance=.25;}};
+const customersCore=updateCustomers;updateCustomers=function(dt){const before=state.dailyStats.customersServed||0;customersCore(dt);const n=Math.min(4,(state.dailyStats.customersServed||0)-before);if(n>0&&isLicenseUnlocked('snacks'))for(let i=0;i<n;i++){let extra=0;if(state.inventory.drinks&&Math.random()<.52){state.inventory.drinks--;extra+=75;}if(state.inventory.snacks&&Math.random()<.34){state.inventory.snacks--;extra+=115;}if(extra){const card=state.posEnabled?Math.round(extra*.25):0,tax=Math.round(card*.2);state.cash+=extra-card;state.bank+=card-tax;state.dailyStats.revenue+=extra;state.dailyStats.taxPaid+=tax;state.dailyStats.posTax+=tax;state.careerStats.moneyEarned+=extra;state.careerStats.totalTaxes+=tax;}}};
+const particleCore=spawn3DParticleBurst;spawn3DParticleBurst=function(p,c,n=10){particleCore(p,c,isMobilePerformanceMode?Math.min(2,n):n);};if(isMobilePerformanceMode)dustPoints.visible=false;
+const achievements=[{id:'cust100',n:'Mahallenin Favorisi',d:'100 müşteriye hizmet et',test:()=>state.careerStats.customersServed>=100,reward:5000,i:1},{id:'branch1',n:'İkinci Adres',d:'Bir şubeyi müdürle çalıştır',test:()=>branches.some(b=>state.branches[b.id].manager),reward:16000,i:2},{id:'million',n:'İlk Milyon',d:'1.000.000 ₺ kazan',test:()=>state.careerStats.moneyEarned>=1000000,reward:50000,i:3},{id:'rating48',n:'Beş Yıldız',d:'4,8 puana ulaş',test:()=>state.rating>=4.8,reward:22000,i:2}];
+const renderCore=renderLaptopOS;renderLaptopOS=function(){renderCore();if(activeOSTab==='branches')renderBranches();if(activeOSTab==='overview')renderExtras();if(activeOSTab==='bank'){const c=document.getElementById('os-content');[...c.children].forEach(x=>{if((x.textContent||'').includes('Son Kart Hareketleri'))x.remove();});}};
+function renderExtras(){const c=document.getElementById('os-content'),b=document.createElement('div');b.className='contents';b.innerHTML=`<div class="rounded-2xl border border-emerald-500/30 bg-slate-900 p-3"><b class="text-emerald-300 text-xs">🥤 İçecek & Atıştırmalık</b><div class="text-[10px] text-slate-300 mt-1">Stok: ${state.inventory.drinks} içecek • ${state.inventory.snacks} atıştırmalık</div><div class="grid grid-cols-2 gap-2 mt-2"><button data-stock="drinks" class="rounded-xl bg-sky-600 p-2 text-[10px] font-bold" ${!isLicenseUnlocked('snacks')?'disabled':''}>+30 içecek • 1.500 ₺</button><button data-stock="snacks" class="rounded-xl bg-orange-600 p-2 text-[10px] font-bold" ${!isLicenseUnlocked('snacks')?'disabled':''}>+30 atıştırmalık • 2.200 ₺</button></div></div><div class="rounded-2xl border border-amber-500/30 bg-slate-900 p-3"><b class="text-amber-300 text-xs">🏆 E-Spor turnuvası</b><div class="text-[10px] text-slate-400 mt-1">${state.tournament.active?`Turnuva sürüyor • ${Math.ceil(state.tournament.remaining)} sn`:'30 sn etkinlik • 5.000 ₺ katılım'}</div><button id="start-tournament" class="mt-2 w-full rounded-xl bg-amber-500 p-2 text-xs font-extrabold text-slate-950" ${state.tournament.active||!isLicenseUnlocked('esports')||state.bank<5000?'disabled':''}>Turnuvaya Katıl</button><div class="text-[10px] text-slate-300 mt-2">Sadık müşteri: ${state.loyalCustomers} • En iyi günlük ciro: ${formatMoney(state.bestDayRevenue||0)}</div></div><div class="rounded-2xl border border-slate-700 bg-slate-900 p-3"><b class="text-xs text-white">🎖️ Başarımlar</b><div class="flex flex-col gap-2 mt-2">${achievements.map(a=>state.achievements.includes(a.id)?`<span class="text-[10px] text-emerald-300">✅ ${a.n}</span>`:`<div class="flex justify-between gap-2 text-[10px] text-slate-300"><span>${a.n} • ${a.d}</span>${a.test()?`<button data-achievement="${a.id}" class="rounded bg-amber-400 px-2 py-1 font-bold text-slate-950">Al</button>`:'🔒'}</div>`).join('')}</div></div>`;c.appendChild(b);b.querySelectorAll('[data-stock]').forEach(x=>x.onclick=()=>{const type=x.dataset.stock,cost=type==='drinks'?1500:2200;if(!isLicenseUnlocked('snacks')||state.bank<cost)return;state.bank-=cost;state.inventory[type]+=30;addTransaction('Ürün stoğu',`-${formatMoney(cost)}`,'out');saveGame();renderLaptopOS();updateHUD();});b.querySelector('#start-tournament').onclick=()=>{if(!isLicenseUnlocked('esports')||state.bank<5000)return;state.bank-=5000;state.tournament={active:true,remaining:30};addTransaction('Turnuva katılımı','-5.000 ₺','out');saveGame();renderLaptopOS();updateHUD();};b.querySelectorAll('[data-achievement]').forEach(x=>x.onclick=()=>{const a=achievements.find(q=>q.id===x.dataset.achievement);if(!a||!a.test()||state.achievements.includes(a.id))return;state.achievements.push(a.id);state.bank+=a.reward;state.iToken+=a.i;addTransaction(`Başarım: ${a.n}`,`+${formatMoney(a.reward)}`,'in');saveGame();renderLaptopOS();updateHUD();});}
+if(isMobilePerformanceMode){for(let i=0;i<animatedFans.length;i++)animatedFans[i].visible=false;}
 </script>
 </body>
 </html>
