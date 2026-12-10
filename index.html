@@ -236,6 +236,9 @@
       <button id="btn-hud-laptop" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-sky-300 active:scale-95 border-sky-400/40" title="KafeOS Özeti">
         📊
       </button>
+      <button id="btn-open-game-complete" class="hidden pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-amber-300 active:scale-95 border-amber-400/50" title="Kariyer Özeti ve Prestij">
+        🏆
+      </button>
       <button id="btn-cam" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-white active:scale-95" title="Kamera Açısı">
         🎥
       </button>
@@ -269,6 +272,16 @@
     </button>
   </div>
 
+  <div id="pos-prompt-wrap" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
+    <button id="btn-open-pos-prompt" class="btn-press px-5 py-3 rounded-2xl bg-gradient-to-r from-fuchsia-500 via-purple-600 to-indigo-700 text-white font-bold text-sm shadow-[0_10px_28px_rgba(168,85,247,0.5)] border border-fuchsia-200/50 flex items-center gap-2.5">
+      <span class="text-lg">💳</span><span>POS Cihazını Yönet</span>
+    </button>
+  </div>
+
+  <div id="game-complete-prompt-wrap" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+    <button id="btn-open-game-complete-center" class="pointer-events-auto btn-press px-6 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-slate-950 font-black text-sm sm:text-base shadow-[0_12px_36px_rgba(245,158,11,0.45)] border border-amber-100/70">🏆 Oyunu Bitir • Kariyer İstatistikleri</button>
+  </div>
+
   <!-- Toast Bildirimleri -->
   <div id="toast-container" class="absolute top-36 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-none w-11/12"></div>
 
@@ -276,7 +289,7 @@
   <!-- GÜN SONU KAR / ZARAR RAPORU MODALI                                    -->
   <!-- ===================================================================== -->
   <div id="eod-modal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
-    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-sky-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-md flex flex-col gap-3.5 shadow-[0_20px_60px_rgba(0,0,0,0.9)] text-white">
+    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-sky-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-md max-h-[94%] overflow-y-auto custom-scroll flex flex-col gap-3.5 shadow-[0_20px_60px_rgba(0,0,0,0.9)] text-white">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
         <div>
           <div class="text-[10px] uppercase tracking-widest text-sky-400 font-bold">Günlük Muhasebe Kapanışı</div>
@@ -304,6 +317,14 @@
           <div class="text-purple-300/80 text-[10px] font-semibold">Kredi Faiz / Ödeme</div>
           <div id="eod-loan-exp" class="text-sm sm:text-base font-extrabold font-mono text-purple-300 mt-0.5">-0 ₺</div>
         </div>
+        <div class="p-2.5 rounded-2xl bg-orange-950/40 border border-orange-500/30">
+          <div class="text-orange-300/80 text-[10px] font-semibold">Günlük Kira</div>
+          <div id="eod-rent" class="text-sm sm:text-base font-extrabold font-mono text-orange-300 mt-0.5">-0 ₺</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-rose-950/40 border border-rose-500/30">
+          <div class="text-rose-300/80 text-[10px] font-semibold">Ödenen Vergi</div>
+          <div id="eod-tax" class="text-sm sm:text-base font-extrabold font-mono text-rose-300 mt-0.5">-0 ₺</div>
+        </div>
       </div>
 
       <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-between">
@@ -318,12 +339,57 @@
       </div>
 
       <div id="eod-note" class="text-[11px] text-slate-300 bg-slate-900/70 rounded-xl p-2.5 border border-slate-800">
-        Kredi faizi KafeBank ATM'den ödenir. Gün sonunda ödenmeyen faiz kredi borcuna eklenir.
+        Maaş, fatura ve kira son günlerin gelir ortalamasına göre hesaplanır. Nakit yatırma ve POS ödemelerinde %20 vergi kesilir.
       </div>
 
       <button id="btn-next-day" class="btn-press w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-sm shadow-lg">
         ☀️ Yeni Güne Başla
       </button>
+    </div>
+  </div>
+
+  <div id="game-complete-modal" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-lg z-[60] flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-lg max-h-[94%] overflow-y-auto custom-scroll rounded-3xl border border-amber-400/40 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 sm:p-5 shadow-[0_24px_80px_rgba(0,0,0,0.9)] text-white">
+      <div class="text-center border-b border-amber-400/20 pb-3 mb-3">
+        <div class="text-3xl">🏆</div>
+        <h2 class="text-xl sm:text-2xl font-black text-amber-200">Kafe İmparatorluğu Tamamlandı!</h2>
+        <p class="text-[11px] text-slate-300 mt-1">Tüm salon, istasyon, lisans, buff, tasarım, cihaz ve çalışanları tamamladın.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-[11px]">
+        <div class="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-500/30"><div class="text-emerald-300">Toplam Kazanç</div><strong id="career-earned" class="block text-sm text-emerald-200 mt-0.5">0 ₺</strong></div>
+        <div class="p-2.5 rounded-xl bg-rose-950/50 border border-rose-500/30"><div class="text-rose-300">Toplam Vergi</div><strong id="career-tax" class="block text-sm text-rose-200 mt-0.5">0 ₺</strong></div>
+        <div class="p-2.5 rounded-xl bg-amber-950/50 border border-amber-500/30"><div class="text-amber-300">Maaşlar</div><strong id="career-salaries" class="block text-sm text-amber-200 mt-0.5">0 ₺</strong></div>
+        <div class="p-2.5 rounded-xl bg-orange-950/50 border border-orange-500/30"><div class="text-orange-300">Faturalar + Kira</div><strong id="career-running-costs" class="block text-sm text-orange-200 mt-0.5">0 ₺</strong></div>
+        <div class="p-2.5 rounded-xl bg-sky-950/50 border border-sky-500/30"><div class="text-sky-300">Diğer Harcamalar</div><strong id="career-other-costs" class="block text-sm text-sky-200 mt-0.5">0 ₺</strong></div>
+        <div class="p-2.5 rounded-xl bg-purple-950/50 border border-purple-500/30"><div class="text-purple-300">Harcanan İ Maddesi</div><strong id="career-i-spent" class="block text-sm text-purple-200 mt-0.5">0 İ</strong></div>
+        <div class="p-2.5 rounded-xl bg-cyan-950/50 border border-cyan-500/30"><div class="text-cyan-300">Müşteri / Gün</div><strong id="career-customers-days" class="block text-sm text-cyan-200 mt-0.5">0 / 0</strong></div>
+        <div class="p-2.5 rounded-xl bg-fuchsia-950/50 border border-fuchsia-500/30"><div class="text-fuchsia-300">Kafe Puanı</div><strong id="career-rating" class="block text-sm text-fuchsia-200 mt-0.5">⭐ 3.5</strong></div>
+      </div>
+      <div class="mt-3 p-3 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-between text-xs">
+        <span>Mevcut prestij seviyesi</span><strong id="career-prestige" class="text-amber-200">0</strong>
+      </div>
+      <div id="prestige-confirm-panel" class="hidden mt-3 p-3 rounded-xl bg-rose-950/50 border border-rose-400/40">
+        <p class="text-xs text-rose-100">Yeni prestijde kafe ilerlemen yeniden başlar. Kariyer istatistiklerin korunur; kalıcı bonusların <strong class="text-amber-200">para +%1</strong> ve <strong class="text-sky-200">XP +%2</strong> artar.</p>
+        <div class="flex gap-2 mt-3"><button id="btn-confirm-prestige" class="btn-press flex-1 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs">Evet, Prestij Yap</button><button id="btn-cancel-prestige" class="btn-press px-4 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs">Vazgeç</button></div>
+      </div>
+      <div id="prestige-action-row" class="flex gap-2 mt-3">
+        <button id="btn-start-prestige" class="btn-press flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-slate-950 font-black text-sm">✨ Prestij • +%1 Para / +%2 XP</button>
+        <button id="btn-close-game-complete" class="btn-press px-4 py-3 rounded-xl bg-slate-800 text-white font-bold text-xs">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pos-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md z-[55] flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl border border-fuchsia-400/35 bg-gradient-to-b from-slate-900 to-slate-950 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.85)] text-white">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div><div class="text-[10px] uppercase tracking-widest text-fuchsia-300 font-bold">KafeBank Ödeme Noktası</div><h2 class="text-lg font-extrabold">💳 POS Terminali</h2></div>
+        <button id="btn-close-pos" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="pos-status-card" class="mt-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 text-sm"></div>
+      <div class="mt-3 p-3 rounded-xl bg-purple-950/40 border border-purple-500/25 text-[11px] text-purple-100">POS açıkken her müşterinin ödemesinin %25'i doğrudan karta geçer. Bu tutardan %20 vergi otomatik kesilir.</div>
+      <button id="btn-buy-pos" class="hidden btn-press w-full mt-3 py-3 rounded-xl bg-gradient-to-r from-fuchsia-500 to-violet-600 text-white font-extrabold text-sm">POS'u Satın Al • 4.500 ₺</button>
+      <button id="btn-toggle-pos" class="hidden btn-press w-full mt-3 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-sm">Kartlı Ödemeyi Aç</button>
+      <div id="pos-level-note" class="mt-2 text-center text-[10px] text-slate-400"></div>
     </div>
   </div>
 
@@ -601,6 +667,34 @@ const DAILY_GOALS = [
   { id: 'g_room2', title: '2. Salonu Aç', desc: 'E-Spor Turnuva Arenası bölmesini aç.', check: s => s.rooms.esportsRoom, rewardBank: 1800, rewardI: 2 }
 ];
 
+const GAME_LICENSES = [
+  { id: 'minecraft', name: 'Minecraft', reqLevel: 1, cost: 300, bonus: 0.004, icon: '⛏️' },
+  { id: 'valorant', name: 'Valorant', reqLevel: 2, cost: 900, bonus: 0.004, icon: '🎯' },
+  { id: 'rocketLeague', name: 'Rocket League', reqLevel: 3, cost: 2100, bonus: 0.004, icon: '🚗' },
+  { id: 'fortnite', name: 'Fortnite', reqLevel: 4, cost: 4500, bonus: 0.004, icon: '🪂' },
+  { id: 'eaSports', name: 'EA SPORTS FC', reqLevel: 5, cost: 8500, bonus: 0.004, icon: '⚽' },
+  { id: 'counterStrike', name: 'Counter-Strike 2', reqLevel: 6, cost: 16000, bonus: 0.004, icon: '🎖️' },
+  { id: 'league', name: 'League of Legends', reqLevel: 8, cost: 30000, bonus: 0.004, icon: '🛡️' },
+  { id: 'overwatch', name: 'Overwatch 2', reqLevel: 10, cost: 56000, bonus: 0.004, icon: '🦸' },
+  { id: 'apex', name: 'Apex Legends', reqLevel: 12, cost: 105000, bonus: 0.004, icon: '🚀' },
+  { id: 'rainbowSix', name: 'Rainbow Six Siege', reqLevel: 14, cost: 195000, bonus: 0.004, icon: '🧩' },
+  { id: 'forza', name: 'Forza Horizon', reqLevel: 16, cost: 360000, bonus: 0.004, icon: '🏎️' },
+  { id: 'cyberpunk', name: 'Cyberpunk 2077', reqLevel: 18, cost: 650000, bonus: 0.004, icon: '🌆' },
+  { id: 'eldenRing', name: 'Elden Ring', reqLevel: 20, cost: 1150000, bonus: 0.004, icon: '🐉' },
+  { id: 'callOfDuty', name: 'Call of Duty', reqLevel: 22, cost: 2050000, bonus: 0.004, icon: '🎧' },
+  { id: 'gta6', name: 'Grand Theft Auto VI', reqLevel: 25, cost: 3800000, bonus: 0.012, icon: '🌴' }
+];
+const POS_COST = 4500;
+const POS_REQUIRED_LEVEL = 3;
+
+function createDailyStats() {
+  return { revenue: 0, wagesPaid: 0, loanInterest: 0, customersServed: 0, taxPaid: 0, posTax: 0 };
+}
+
+function createCareerStats() {
+  return { moneyEarned: 0, totalTaxes: 0, totalExpenses: 0, salariesPaid: 0, billsPaid: 0, rentPaid: 0, iSpent: 0, customersServed: 0, daysPlayed: 0 };
+}
+
 const ROOM_ATTENDANT_DEFS = [
   { roomId: 'main', name: '1. Salon Görevlisi', roomName: 'Ana Salon', hireCost: 700, reqLvl: 1, wagePerMin: 18, shirt: 0xf97316, home: new THREE.Vector3(0.2, 0, 5.2) },
   { roomId: 'esportsRoom', name: '2. Salon Görevlisi', roomName: 'E-Spor Salonu', hireCost: 4200, reqLvl: 4, wagePerMin: 35, shirt: 0x38bdf8, home: new THREE.Vector3(-5.5, 0, 1.4) },
@@ -620,13 +714,15 @@ function createDefaultState() {
     iToken: 1,
     day: 1,
     dayTime: 0, // 0 .. 150 saniye (09:00 -> 24:00)
-    dailyStats: {
-      revenue: 0,
-      wagesPaid: 0,
-      loanInterest: 0,
-      customersServed: 0
-    },
+    dailyStats: createDailyStats(),
     dayHistory: [],
+    careerStats: createCareerStats(),
+    prestige: 0,
+    rating: 3.5,
+    reviewCount: 0,
+    posOwned: false,
+    posEnabled: false,
+    gameLicenses: GAME_LICENSES.map(game => ({ id: game.id, owned: false })),
     claimedGoals: [],
     loan: {
       active: false,
@@ -726,6 +822,12 @@ function loadGame() {
     state.dayTime = saved.dayTime ?? 0;
     if (saved.dailyStats) Object.assign(state.dailyStats, saved.dailyStats);
     if (Array.isArray(saved.dayHistory)) state.dayHistory = saved.dayHistory.slice(0, 10);
+    if (saved.careerStats) Object.assign(state.careerStats, saved.careerStats);
+    state.prestige = Math.max(0, saved.prestige ?? 0);
+    state.rating = Math.min(5, Math.max(1, saved.rating ?? 3.5));
+    state.reviewCount = saved.reviewCount ?? 0;
+    state.posOwned = !!saved.posOwned;
+    state.posEnabled = state.posOwned && !!saved.posEnabled;
     if (Array.isArray(saved.claimedGoals)) state.claimedGoals = saved.claimedGoals;
     if (saved.loan) Object.assign(state.loan, saved.loan);
     state.loan.accruedInterest = state.loan.accruedInterest || 0;
@@ -747,6 +849,12 @@ function loadGame() {
       saved.licenses.forEach(sl => {
         const t = state.licenses.find(l => l.id === sl.id);
         if (t) t.unlocked = !!sl.unlocked;
+      });
+    }
+    if (Array.isArray(saved.gameLicenses)) {
+      saved.gameLicenses.forEach(sg => {
+        const game = state.gameLicenses.find(g => g.id === sg.id);
+        if (game) game.owned = !!sg.owned;
       });
     }
     if (Array.isArray(saved.buffs)) {
@@ -774,6 +882,13 @@ function saveGame() {
 function addTransaction(text, amount, type = 'in') {
   state.transactions.unshift({ text, amount, type });
   if (state.transactions.length > 10) state.transactions.pop();
+  if (type === 'out' && state.careerStats) {
+    const formatted = String(amount).replace(/[^0-9.,a-z]/gi, '');
+    const suffix = formatted.match(/Mr|[KkMm]$/i)?.[0]?.toUpperCase();
+    const numberText = suffix ? formatted.slice(0, -suffix.length).replace(',', '.') : formatted.replace(/\./g, '').replace(',', '.');
+    const numeric = Number.parseFloat(numberText);
+    if (Number.isFinite(numeric)) state.careerStats.totalExpenses += numeric * (suffix === 'MR' ? 1000000000 : suffix === 'M' ? 1000000 : suffix === 'K' ? 1000 : 1);
+  }
 }
 
 loadGame();
@@ -1525,6 +1640,34 @@ laptopRing.rotation.x = -Math.PI / 2;
 laptopRing.position.set(laptopZonePos.x, 0.03, laptopZonePos.z);
 scene.add(laptopRing);
 
+const posDeviceWorldPos = new THREE.Vector3(deskPos.x + 0.95, 1.08, deskPos.z + 0.08);
+const posDevice = new THREE.Group();
+posDevice.position.set(0.95, 1.03, 0.08);
+posDevice.rotation.y = Math.PI;
+receptionGroup.add(posDevice);
+const posBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.09, 0.34), matPBR(0x111827, 0.3, 0.48));
+posBase.position.y = -0.06;
+posBase.castShadow = true;
+posDevice.add(posBase);
+const posScreenFrame = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.29, 0.055), matPBR(0x1e293b, 0.25, 0.6));
+posScreenFrame.position.set(0, 0.13, -0.10);
+posScreenFrame.rotation.x = -0.18;
+posDevice.add(posScreenFrame);
+const posScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.20), matPBR(0xffffff, 0.16, 0.08, null, 0xd946ef, 0.8));
+posScreen.position.set(0, 0.14, -0.067);
+posScreen.rotation.x = -0.18;
+posDevice.add(posScreen);
+for (let key = 0; key < 9; key++) {
+  const button = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.018, 0.045), matPBR(key === 8 ? 0x10b981 : 0x64748b, 0.35, 0.45));
+  button.position.set(-0.12 + (key % 3) * 0.12, 0.003, 0.025 + Math.floor(key / 3) * 0.06);
+  posDevice.add(button);
+}
+const posZonePos = new THREE.Vector3(4.3, 0, 9.15);
+const posRing = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.84, 28), new THREE.MeshBasicMaterial({ color: 0xd946ef, side: THREE.DoubleSide }));
+posRing.rotation.x = -Math.PI / 2;
+posRing.position.set(posZonePos.x, 0.035, posZonePos.z);
+scene.add(posRing);
+
 const bankZonePos = new THREE.Vector3(-1.9, 0, 10.2);
 const bankAtmGroup = new THREE.Group();
 bankAtmGroup.position.copy(bankZonePos);
@@ -1762,6 +1905,11 @@ bankLabelEl.className = 'absolute -translate-x-1/2 -translate-y-full px-2.5 py-1
 bankLabelEl.textContent = '🏦 KafeBank ATM • Kredi & Nakit';
 worldLabelsContainer.appendChild(bankLabelEl);
 
+const posLabelEl = document.createElement('div');
+posLabelEl.className = 'absolute -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-xl bg-slate-900/90 border border-fuchsia-400/60 text-fuchsia-200 text-[10px] font-bold whitespace-nowrap shadow-lg';
+posLabelEl.textContent = '💳 Kafe POS • Kartlı Ödeme';
+worldLabelsContainer.appendChild(posLabelEl);
+
 stations.forEach(st => {
   st.level = state.stationLevels[st.id] ?? 0;
   st.maxLevel = 25;
@@ -1973,7 +2121,8 @@ const playerState = {
   lastDisplayedBills: -1,
   nearLaptop: false,
   laptopAutoOpenedThisVisit: false,
-  nearBank: false
+  nearBank: false,
+  nearPOS: false
 };
 bossChar.grp.position.copy(playerState.pos);
 
@@ -2004,18 +2153,39 @@ let eventCheckTimer = 35;
 function getEstimatedDailyBills() {
   const activeCount = stations.filter(s => s.level > 0).length;
   const openRooms = Object.values(state.rooms).filter(Boolean).length;
-  return 45 + activeCount * 22 + (openRooms - 1) * 85;
+  const base = 80 + activeCount * 18 + (openRooms - 1) * 300;
+  return Math.round(base + getAverageDailyRevenue() * 0.09);
+}
+
+function getAverageDailyRevenue() {
+  const recent = state.dayHistory.slice(0, 7).map(day => Math.max(0, Number(day.rev) || 0));
+  if (state.dailyStats.revenue > 0) recent.push(state.dailyStats.revenue);
+  if (recent.length === 0) return 0;
+  return recent.reduce((sum, amount) => sum + amount, 0) / recent.length;
+}
+
+function getEstimatedDailyRent() {
+  const openRooms = Object.values(state.rooms).filter(Boolean).length;
+  return Math.round(120 + Math.max(0, openRooms - 1) * 250 + getAverageDailyRevenue() * 0.14);
 }
 
 function getEstimatedDailyWages() {
   let total = 0;
+  let workerCount = 0;
   Object.values(state.staff).forEach(s => {
-    if (s.hired) total += Math.round(s.wagePerMin * 2.2 * (1 + (s.level - 1) * 0.18));
+    if (s.hired) {
+      total += Math.round(s.wagePerMin * 2.2 * (1 + (s.level - 1) * 0.18));
+      workerCount += 1;
+    }
   });
   ROOM_ATTENDANT_DEFS.forEach(def => {
-    if (state.roomStaff[def.roomId]) total += Math.round(def.wagePerMin * 2.2);
+    if (state.roomStaff[def.roomId]) {
+      total += Math.round(def.wagePerMin * 2.2);
+      workerCount += 1;
+    }
   });
-  return total;
+  const incomeBasedPayroll = getAverageDailyRevenue() * Math.min(0.30, workerCount * 0.03);
+  return Math.round(total * 4 + incomeBasedPayroll);
 }
 
 function updateDayAndEvents(dt) {
@@ -2093,12 +2263,14 @@ function triggerEndOfDay() {
   const rev = Math.round(state.dailyStats.revenue);
   const bills = getEstimatedDailyBills();
   const wages = getEstimatedDailyWages();
+  const rent = getEstimatedDailyRent();
+  const taxes = Math.round(state.dailyStats.taxPaid || 0);
   const loanExp = Math.round(state.dailyStats.loanInterest);
-  const totalExpense = bills + wages + loanExp;
+  const totalExpense = bills + wages + rent + taxes + loanExp;
   const netProfit = rev - totalExpense;
 
-  // Fatura ve maaşları banka kartından düş (yetmezse eldeki nakitten tamamla)
-  let remainingCost = bills + wages;
+  // Fatura, kira ve maaşları banka kartından düş (yetmezse eldeki nakitten tamamla)
+  let remainingCost = bills + wages + rent;
   if (state.bank >= remainingCost) {
     state.bank -= remainingCost;
   } else {
@@ -2109,6 +2281,12 @@ function triggerEndOfDay() {
 
   if (bills > 0) addTransaction(`${state.day}. Gün Elektrik/İnternet`, `-${formatMoney(bills)}`, 'out');
   if (wages > 0) addTransaction(`${state.day}. Gün Ekip Maaşları`, `-${formatMoney(wages)}`, 'out');
+  if (rent > 0) addTransaction(`${state.day}. Gün Kira`, `-${formatMoney(rent)}`, 'out');
+  if (state.dailyStats.posTax > 0) addTransaction(`${state.day}. Gün POS Vergisi`, `-${formatMoney(state.dailyStats.posTax)}`, 'out');
+  state.careerStats.billsPaid += bills;
+  state.careerStats.salariesPaid += wages;
+  state.careerStats.rentPaid += rent;
+  state.careerStats.daysPlayed += 1;
 
   const unpaidInterest = Math.max(0, Math.round(state.loan.accruedInterest || 0));
   if (state.loan.active && unpaidInterest > 0) {
@@ -2139,6 +2317,8 @@ function triggerEndOfDay() {
   document.getElementById('eod-bills').textContent = `-${formatMoney(bills)}`;
   document.getElementById('eod-wages').textContent = `-${formatMoney(wages)}`;
   document.getElementById('eod-loan-exp').textContent = `-${formatMoney(loanExp)}`;
+  document.getElementById('eod-rent').textContent = `-${formatMoney(rent)}`;
+  document.getElementById('eod-tax').textContent = `-${formatMoney(taxes)}`;
 
   const netEl = document.getElementById('eod-net');
   netEl.textContent = `${netProfit >= 0 ? '+' : '-'}${formatMoney(Math.abs(netProfit))}`;
@@ -2155,7 +2335,7 @@ function triggerEndOfDay() {
 document.getElementById('btn-next-day').addEventListener('click', () => {
   state.day += 1;
   state.dayTime = 0;
-  state.dailyStats = { revenue: 0, wagesPaid: 0, loanInterest: 0, customersServed: 0 };
+  state.dailyStats = createDailyStats();
   isEndOfDayModalOpen = false;
   document.getElementById('eod-modal').classList.add('hidden');
   saveGame();
@@ -2417,6 +2597,45 @@ function getBuffMultiplier(buffId) {
   return b ? 1 + (b.level * b.bonusPerLevel) / 100 : 1;
 }
 
+function getDesignCount() {
+  return (state.customization.ownedFloors?.length || 1) + (state.customization.ownedWalls?.length || 1) + (state.customization.ownedLights?.length || 1);
+}
+
+function getDesignBoostPercent() {
+  return Math.min(7.6, Math.max(0, getDesignCount() - 3) * 0.4);
+}
+
+function getGameLicenseMultiplier() {
+  const owned = new Set(state.gameLicenses.filter(game => game.owned).map(game => game.id));
+  const bonus = GAME_LICENSES.reduce((sum, game) => sum + (owned.has(game.id) ? game.bonus : 0), 0);
+  return 1 + bonus;
+}
+
+function getRatingEfficiencyMultiplier() {
+  return 1 + Math.max(0, state.rating - 3.5) * 0.004;
+}
+
+function updateCafeRating(station) {
+  const hygiene = getHygienePercent();
+  const review = hygiene >= 90 && station.wear < 65 ? 5 : hygiene >= 70 ? 4 : hygiene >= 45 ? 3 : 1.5;
+  state.rating = Math.max(1, Math.min(5, state.rating + (review - state.rating) * 0.04));
+  state.reviewCount += 1;
+}
+
+function isGameComplete() {
+  return roomDefs.every(room => state.rooms[room.id]) &&
+    stations.every(station => station.level >= station.maxLevel) &&
+    state.licenses.every(license => license.unlocked) &&
+    state.gameLicenses.every(game => game.owned) &&
+    state.buffs.every(buff => buff.level >= buff.maxLevel) &&
+    FLOOR_THEMES.every(theme => state.customization.ownedFloors.includes(theme.id)) &&
+    WALL_THEMES.every(theme => state.customization.ownedWalls.includes(theme.id)) &&
+    LIGHT_THEMES.every(theme => state.customization.ownedLights.includes(theme.id)) &&
+    state.posOwned &&
+    Object.values(state.staff).every(worker => worker.hired) &&
+    ROOM_ATTENDANT_DEFS.every(worker => state.roomStaff[worker.roomId]);
+}
+
 function getBuffCost(buff) {
   return buff.baseICost + buff.level * buff.costStep;
 }
@@ -2479,7 +2698,9 @@ function getStationIncome(st) {
   const eventMult = activeEvent ? activeEvent.multCash : 1;
 
   const globalBuffs = getBuffMultiplier('cashMult') * getBuffMultiplier('vipTip') * getBuffMultiplier('drinkSales') * getBuffMultiplier('adCampaign');
-  return Math.round(st.baseIncome * lvlMult * licBonus * typeMastery * globalBuffs * hygieneMult * techMult * baristaMult * wearPenalty * eventMult * 0.7);
+  const prestigeMultiplier = 1 + Math.max(0, state.prestige) * 0.01;
+  const gameLicenseMultiplier = st.type === 'PC' ? getGameLicenseMultiplier() : 1;
+  return Math.round(st.baseIncome * lvlMult * licBonus * typeMastery * globalBuffs * hygieneMult * techMult * baristaMult * wearPenalty * eventMult * gameLicenseMultiplier * (1 + getDesignBoostPercent() / 100) * getRatingEfficiencyMultiplier() * prestigeMultiplier * 0.7);
 }
 
 function getStationXp(st) {
@@ -2491,7 +2712,8 @@ function getStationXp(st) {
 }
 
 function addXp(amount, worldPos = null) {
-  state.xp += amount;
+  const prestigeXpMultiplier = 1 + Math.max(0, state.prestige) * 0.02;
+  state.xp += Math.round(amount * prestigeXpMultiplier);
   if (worldPos) spawn3DParticleBurst(worldPos, 0xfbbf24, 5);
   while (state.xp >= state.xpNext) {
     state.xp -= state.xpNext;
@@ -2714,7 +2936,7 @@ function updateCustomers(dt) {
   const hostBonus = state.staff.host.hired ? 1 + state.staff.host.level * 0.12 : 1;
   const hygieneRate = 0.55 + (getHygienePercent() / 100) * 0.65;
   const eventRate = activeEvent ? activeEvent.multRate : 1;
-  const spawnRate = getBuffMultiplier('customerRate') * getBuffMultiplier('adCampaign') * hostBonus * hygieneRate * eventRate;
+  const spawnRate = getBuffMultiplier('customerRate') * getBuffMultiplier('adCampaign') * hostBonus * hygieneRate * eventRate * getRatingEfficiencyMultiplier();
   const spawnInterval = Math.max(0.75, 4.3 / spawnRate);
   spawnTimer -= dt;
   if (spawnTimer <= 0) {
@@ -2766,10 +2988,21 @@ function updateCustomers(dt) {
         grp.position.y = 0;
         const cashEarned = Math.round(getStationIncome(c.station) * c.incomeMult);
         const xpEarned = getStationXp(c.station);
-        c.station.cashPile += cashEarned;
+        const cardGross = state.posEnabled ? Math.round(cashEarned * 0.25) : 0;
+        const cardTax = Math.round(cardGross * 0.20);
+        c.station.cashPile += cashEarned - cardGross;
+        if (cardGross > 0) {
+          state.bank += cardGross - cardTax;
+          state.dailyStats.taxPaid += cardTax;
+          state.dailyStats.posTax += cardTax;
+          state.careerStats.totalTaxes += cardTax;
+        }
         c.station.wear = Math.min(100, c.station.wear + 6);
         state.dailyStats.revenue += cashEarned;
         state.dailyStats.customersServed += 1;
+        state.careerStats.moneyEarned += cashEarned;
+        state.careerStats.customersServed += 1;
+        updateCafeRating(c.station);
 
         rebuildCashPileVisual(c.station);
         addXp(xpEarned, c.station.group.position);
@@ -2911,10 +3144,14 @@ function updatePlayer(dt) {
   }
 
   const lapDist = Math.hypot(playerState.pos.x - laptopZonePos.x, playerState.pos.z - laptopZonePos.z);
+  const posDist = Math.hypot(playerState.pos.x - posZonePos.x, playerState.pos.z - posZonePos.z);
+  playerState.nearPOS = posDist < 1.35;
+  document.getElementById('pos-prompt-wrap').classList.toggle('hidden', !playerState.nearPOS);
   laptopRing.scale.setScalar(1 + Math.sin(Date.now() * 0.006) * 0.06);
   bankRing.scale.setScalar(1 + Math.sin(Date.now() * 0.006 + 1) * 0.05);
+  posRing.scale.setScalar(1 + Math.sin(Date.now() * 0.006 + 2) * 0.06);
 
-  if (lapDist < 1.3) {
+  if (lapDist < 1.3 && !playerState.nearPOS) {
     playerState.nearLaptop = true;
     document.getElementById('laptop-prompt-wrap').classList.remove('hidden');
     if (!playerState.laptopAutoOpenedThisVisit) {
@@ -2987,7 +3224,8 @@ function renderLaptopOS() {
   if (activeOSTab === 'overview') {
     const estBills = getEstimatedDailyBills();
     const estWages = getEstimatedDailyWages();
-    const estNet = Math.round(state.dailyStats.revenue - estBills - estWages - state.dailyStats.loanInterest);
+    const estRent = getEstimatedDailyRent();
+    const estNet = Math.round(state.dailyStats.revenue - estBills - estWages - estRent - state.dailyStats.taxPaid - state.dailyStats.loanInterest);
 
     container.innerHTML = `
       <div class="p-3 rounded-2xl bg-slate-900/95 border border-sky-500/40 flex flex-col gap-2.5">
@@ -2997,18 +3235,22 @@ function renderLaptopOS() {
             Tahmini Net: ${estNet >= 0 ? '+' : '-'}${formatMoney(Math.abs(estNet))}
           </span>
         </div>
-        <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-mono">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px] font-mono">
           <div class="p-2 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
             <div class="text-[9px] font-sans text-emerald-300">Bugünkü Gelir</div>
             <div class="font-extrabold text-emerald-400 mt-0.5">+${formatMoney(state.dailyStats.revenue)}</div>
           </div>
           <div class="p-2 rounded-xl bg-rose-950/40 border border-rose-500/30">
-            <div class="text-[9px] font-sans text-rose-300">Fatura + Maaş</div>
-            <div class="font-extrabold text-rose-400 mt-0.5">-${formatMoney(estBills + estWages)}</div>
+            <div class="text-[9px] font-sans text-rose-300">Gider + Kira + Vergi</div>
+            <div class="font-extrabold text-rose-400 mt-0.5">-${formatMoney(estBills + estWages + estRent + state.dailyStats.taxPaid)}</div>
           </div>
           <div class="p-2 rounded-xl bg-amber-950/40 border border-amber-500/30">
             <div class="text-[9px] font-sans text-amber-300">Müşteri</div>
             <div class="font-extrabold text-amber-300 mt-0.5">${state.dailyStats.customersServed} Kişi</div>
+          </div>
+          <div class="p-2 rounded-xl bg-fuchsia-950/40 border border-fuchsia-500/30">
+            <div class="text-[9px] font-sans text-fuchsia-300">Müşteri Puanı</div>
+            <div class="font-extrabold text-fuchsia-200 mt-0.5">⭐ ${state.rating.toFixed(1)} <span class="text-[9px]">(+%${((getRatingEfficiencyMultiplier() - 1) * 100).toFixed(2)})</span></div>
           </div>
         </div>
       </div>
@@ -3066,6 +3308,7 @@ function renderLaptopOS() {
         if (!g || state.claimedGoals.includes(gid) || !g.check(state, stations)) return;
         state.claimedGoals.push(gid);
         state.bank += g.rewardBank;
+        state.careerStats.moneyEarned += g.rewardBank;
         state.iToken += g.rewardI;
         addTransaction(`Hedef Ödülü: ${g.title}`, `+${formatMoney(g.rewardBank)}`, 'in');
         sfx.levelUp();
@@ -3080,6 +3323,8 @@ function renderLaptopOS() {
   // 1. SEKME: KAFEBANK & KREDİ SİSTEMİ
   else if (activeOSTab === 'bank') {
     const hasCash = state.cash > 0;
+    const depositTaxEstimate = Math.round(state.cash * 0.20);
+    const netDepositEstimate = Math.max(0, state.cash - depositTaxEstimate);
     const accruedInterest = Math.max(0, Math.round(state.loan.accruedInterest || 0));
     const totalLoanBalance = state.loan.remainingDebt + accruedInterest;
     const installmentDue = Math.min(totalLoanBalance, state.loan.installmentAmount);
@@ -3102,6 +3347,7 @@ function renderLaptopOS() {
         <div>
           <div class="text-[11px] text-slate-400">ATM'ye yatırılacak nakit</div>
           <div class="text-base font-extrabold text-emerald-400 font-mono">${formatMoney(state.cash)}</div>
+          <div class="text-[10px] text-rose-300 mt-1">%20 vergi: ${formatMoney(depositTaxEstimate)} • Hesaba geçecek: ${formatMoney(netDepositEstimate)}</div>
         </div>
         <button id="btn-deposit-cash" class="btn-press px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 ${
           hasCash ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg' : 'bg-slate-800 text-slate-500'
@@ -3184,16 +3430,21 @@ function renderLaptopOS() {
           return;
         }
         const rawAmount = state.cash;
+        const taxAmount = Math.round(rawAmount * 0.20);
         const interestBonus = Math.round(rawAmount * (getBuffMultiplier('bankInterest') - 1));
-        const totalDeposit = rawAmount + interestBonus;
+        const totalDeposit = rawAmount - taxAmount + interestBonus;
         state.cash = 0;
         state.bank += totalDeposit;
+        state.dailyStats.taxPaid += taxAmount;
+        state.careerStats.totalTaxes += taxAmount;
+        state.careerStats.moneyEarned += interestBonus;
+        if (taxAmount > 0) addTransaction('KafeBank Nakit Yatırma Vergisi (%20)', `-${formatMoney(taxAmount)}`, 'out');
         addTransaction(interestBonus > 0 ? `ATM Nakit Yatırma (+${formatMoney(interestBonus)} Prim)` : 'KafeBank ATM Nakit Yatırma', `+${formatMoney(totalDeposit)}`, 'in');
         const bonusXp = Math.max(4, Math.round((rawAmount / 45) * getBuffMultiplier('xpMult') * getBuffMultiplier('depositXp')));
         addXp(bonusXp, bankZonePos);
         sfx.deposit();
         spawn3DParticleBurst(bankZonePos, 0x38bdf8, 16);
-        showToast(`🏦 +${formatMoney(totalDeposit)} KafeBank hesabına yatırıldı!`, 'bg-sky-700/95 border-sky-400');
+        showToast(`🏦 Vergi: ${formatMoney(taxAmount)} • Hesaba geçen: ${formatMoney(totalDeposit)}`, 'bg-sky-700/95 border-sky-400');
         updateBossBackCashVisual();
         renderLaptopOS();
         updateHUD();
@@ -3531,6 +3782,50 @@ function renderLaptopOS() {
         updateHUD();
       });
     });
+
+    const gameHeader = document.createElement('div');
+    gameHeader.className = 'text-[11px] uppercase tracking-wider text-fuchsia-300 font-bold mt-3';
+    gameHeader.textContent = '🎮 Oyun Mağazası • 15 Oyun Lisansı';
+    container.appendChild(gameHeader);
+    const gameBoostInfo = document.createElement('div');
+    gameBoostInfo.className = 'p-2.5 rounded-xl bg-fuchsia-950/40 border border-fuchsia-500/30 text-[11px] text-fuchsia-100';
+    gameBoostInfo.textContent = `Satın aldığın oyunlar PC gelirini küçük miktarda artırır. GTA VI lisansı +%${(GAME_LICENSES.find(game => game.id === 'gta6').bonus * 100).toFixed(1)} kazanç sağlar. Toplam oyun bonusu: +%${((getGameLicenseMultiplier() - 1) * 100).toFixed(1)}.`;
+    container.appendChild(gameBoostInfo);
+
+    GAME_LICENSES.forEach((game, index) => {
+      const owned = state.gameLicenses.find(item => item.id === game.id)?.owned || false;
+      const levelOk = state.level >= game.reqLevel;
+      const canBuy = !owned && levelOk && state.bank >= game.cost;
+      const card = document.createElement('div');
+      card.className = `p-2.5 rounded-xl border flex items-center justify-between gap-2 ${owned ? 'bg-emerald-950/30 border-emerald-500/40' : 'bg-slate-900/90 border-slate-800'}`;
+      const action = owned
+        ? '<span class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">✅ Lisanslı</span>'
+        : `<button data-game-license="${game.id}" class="buy-game-license-btn btn-press px-2.5 py-1.5 rounded-lg font-bold text-[10px] ${canBuy ? 'bg-fuchsia-500 text-white' : 'bg-slate-800 text-slate-400'}">${formatMoney(game.cost)}<span class="block ${levelOk ? 'text-fuchsia-100' : 'text-rose-300'}">LVL ${game.reqLevel}</span></button>`;
+      card.innerHTML = `<div class="flex items-center gap-2"><div class="w-8 h-8 rounded-lg bg-slate-950 border border-fuchsia-500/30 flex items-center justify-center">${game.icon}</div><div><div class="text-xs font-bold text-white">${index + 1}. ${game.name}</div><div class="text-[10px] text-slate-400">PC geliri +%${(game.bonus * 100).toFixed(1)}</div></div></div><div class="shrink-0">${action}</div>`;
+      container.appendChild(card);
+    });
+
+    document.querySelectorAll('.buy-game-license-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const game = GAME_LICENSES.find(item => item.id === btn.getAttribute('data-game-license'));
+        const owned = state.gameLicenses.find(item => item.id === game?.id);
+        if (!game || !owned || owned.owned) return;
+        if (state.level < game.reqLevel || state.bank < game.cost) {
+          sfx.error();
+          showToast(`⚠️ Bu oyun için LVL ${game.reqLevel} ve 💳 ${formatMoney(game.cost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= game.cost;
+        owned.owned = true;
+        addTransaction(`Oyun Lisansı: ${game.name}`, `-${formatMoney(game.cost)}`, 'out');
+        sfx.upgrade();
+        addXp(35, playerState.pos);
+        saveGame();
+        showToast(`🎮 ${game.name} lisansı alındı! PC geliri +%${(game.bonus * 100).toFixed(1)}`, 'bg-fuchsia-700/95 border-fuchsia-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
   }
 
   // 4. SEKME: DONANIM & SALONLAR
@@ -3724,6 +4019,7 @@ function renderLaptopOS() {
           return;
         }
         state.iToken -= cost;
+        state.careerStats.iSpent += cost;
         buff.level += 1;
         sfx.upgrade();
         saveGame();
@@ -3757,6 +4053,11 @@ function renderLaptopOS() {
       </div>
     `;
     container.appendChild(nameSection);
+
+    const designBoostInfo = document.createElement('div');
+    designBoostInfo.className = 'p-2.5 rounded-xl bg-gradient-to-r from-fuchsia-950/60 to-sky-950/60 border border-fuchsia-500/30 text-[11px] text-fuchsia-100';
+    designBoostInfo.innerHTML = `🎨 Her yeni zemin, duvar ve ışık tasarımı geliri <strong>+%0,4</strong> artırır. Tasarım bonusun: <strong>+%${getDesignBoostPercent().toFixed(1).replace('.', ',')}</strong> (en fazla +%7,6).`;
+    container.appendChild(designBoostInfo);
 
     document.getElementById('btn-save-cafe-name').addEventListener('click', () => {
       const inp = document.getElementById('input-cafe-name');
@@ -3978,6 +4279,59 @@ document.getElementById('btn-open-bank-prompt').addEventListener('click', () => 
   openLaptopOS('bank');
 });
 
+function renderPosModal() {
+  const statusCard = document.getElementById('pos-status-card');
+  const buyButton = document.getElementById('btn-buy-pos');
+  const toggleButton = document.getElementById('btn-toggle-pos');
+  const levelNote = document.getElementById('pos-level-note');
+  if (!state.posOwned) {
+    statusCard.innerHTML = `<div class="font-extrabold text-white">Kurulum bekliyor</div><div class="text-[11px] text-slate-400 mt-1">Banka bakiyesi: ${formatMoney(state.bank)}</div>`;
+    buyButton.classList.remove('hidden');
+    buyButton.disabled = state.level < POS_REQUIRED_LEVEL || state.bank < POS_COST;
+    buyButton.className = `btn-press w-full mt-3 py-3 rounded-xl font-extrabold text-sm ${buyButton.disabled ? 'bg-slate-800 text-slate-400' : 'bg-gradient-to-r from-fuchsia-500 to-violet-600 text-white'}`;
+    toggleButton.classList.add('hidden');
+    levelNote.textContent = `Satın alma için LVL ${POS_REQUIRED_LEVEL} ve ${formatMoney(POS_COST)} gerekir.`;
+  } else {
+    statusCard.innerHTML = `<div class="font-extrabold ${state.posEnabled ? 'text-emerald-300' : 'text-amber-200'}">${state.posEnabled ? '● Kartlı ödeme açık' : '● Kartlı ödeme kapalı'}</div><div class="text-[11px] text-slate-400 mt-1">Kart hesabı: ${formatMoney(state.bank)} • Kariyer vergin: ${formatMoney(state.careerStats.totalTaxes)}</div>`;
+    buyButton.classList.add('hidden');
+    toggleButton.classList.remove('hidden');
+    toggleButton.textContent = state.posEnabled ? 'Kartlı Ödemeyi Kapat' : 'Kartlı Ödemeyi Aç';
+    toggleButton.className = `btn-press w-full mt-3 py-3 rounded-xl font-extrabold text-sm ${state.posEnabled ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white' : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950'}`;
+    levelNote.textContent = `Prestij bonusu: para +%${state.prestige} • XP +%${state.prestige * 2}`;
+  }
+  document.getElementById('pos-modal').classList.remove('hidden');
+}
+
+document.getElementById('btn-open-pos-prompt').addEventListener('click', () => {
+  if (!playerState.nearPOS) return;
+  renderPosModal();
+});
+document.getElementById('btn-close-pos').addEventListener('click', () => document.getElementById('pos-modal').classList.add('hidden'));
+document.getElementById('btn-buy-pos').addEventListener('click', () => {
+  if (!playerState.nearPOS || state.posOwned) return;
+  if (state.level < POS_REQUIRED_LEVEL || state.bank < POS_COST) {
+    sfx.error();
+    showToast(`⚠️ POS için LVL ${POS_REQUIRED_LEVEL} ve ${formatMoney(POS_COST)} gerekir.`, 'bg-rose-700/95 border-rose-400');
+    return;
+  }
+  state.bank -= POS_COST;
+  state.posOwned = true;
+  state.posEnabled = true;
+  addTransaction('Kafe POS Cihazı', `-${formatMoney(POS_COST)}`, 'out');
+  sfx.upgrade();
+  saveGame();
+  renderPosModal();
+  updateHUD();
+  showToast('💳 POS kuruldu; kartlı ödemeler başladı!', 'bg-fuchsia-700/95 border-fuchsia-300');
+});
+document.getElementById('btn-toggle-pos').addEventListener('click', () => {
+  if (!playerState.nearPOS || !state.posOwned) return;
+  state.posEnabled = !state.posEnabled;
+  saveGame();
+  renderPosModal();
+  showToast(state.posEnabled ? '💳 Kartlı ödemeler açıldı.' : '💳 Kartlı ödemeler kapatıldı.');
+});
+
 document.getElementById('btn-hud-laptop').addEventListener('click', () => {
   openLaptopOS('overview');
 });
@@ -4004,9 +4358,14 @@ document.getElementById('btn-accept-privacy').addEventListener('click', () => {
   document.getElementById('privacy-modal').classList.add('hidden');
 });
 
-document.getElementById('btn-reset-save').addEventListener('click', () => {
-  localStorage.removeItem(SAVE_KEY);
+let completionUnlocked = false;
+let completionCheckAt = 0;
+
+function resetGameWorld(nextPrestige = 0, preserveCareer = false) {
+  const career = preserveCareer ? Object.assign(createCareerStats(), state.careerStats) : createCareerStats();
   state = createDefaultState();
+  state.prestige = nextPrestige;
+  state.careerStats = career;
   customers.forEach(customer => scene.remove(customer.charObj.grp));
   customers.length = 0;
   stations.forEach(st => {
@@ -4027,12 +4386,21 @@ document.getElementById('btn-reset-save').addEventListener('click', () => {
   eventCheckTimer = 35;
   spawnTimer = 0;
   isEndOfDayModalOpen = false;
+  completionUnlocked = false;
+  completionCheckAt = 0;
   document.getElementById('event-banner').classList.add('hidden');
   document.getElementById('eod-modal').classList.add('hidden');
+  document.getElementById('game-complete-modal').classList.add('hidden');
+  document.getElementById('game-complete-prompt-wrap').classList.add('hidden');
+  document.getElementById('pos-modal').classList.add('hidden');
+  document.getElementById('prestige-confirm-panel').classList.add('hidden');
+  document.getElementById('laptop-prompt-wrap').classList.add('hidden');
+  document.getElementById('pos-prompt-wrap').classList.add('hidden');
   playerState.pos.set(0.4, 0, 8.6);
   playerState.nearLaptop = false;
   playerState.laptopAutoOpenedThisVisit = false;
   playerState.nearBank = false;
+  playerState.nearPOS = false;
   document.getElementById('bank-prompt-wrap').classList.add('hidden');
   bossChar.grp.position.copy(playerState.pos);
   Object.keys(keys).forEach(key => { keys[key] = false; });
@@ -4042,13 +4410,57 @@ document.getElementById('btn-reset-save').addEventListener('click', () => {
   closeLaptopOS();
   updateHUD();
   saveGame();
+}
+
+document.getElementById('btn-reset-save').addEventListener('click', () => {
+  resetGameWorld();
   showToast('🔄 Sistem sıfırlandı!');
+});
+
+function openGameCompleteModal() {
+  if (!isGameComplete()) return;
+  const career = state.careerStats;
+  document.getElementById('career-earned').textContent = formatMoney(career.moneyEarned);
+  document.getElementById('career-tax').textContent = formatMoney(career.totalTaxes);
+  document.getElementById('career-salaries').textContent = formatMoney(career.salariesPaid);
+  document.getElementById('career-running-costs').textContent = formatMoney(career.billsPaid + career.rentPaid);
+  document.getElementById('career-other-costs').textContent = formatMoney(Math.max(0, career.totalExpenses - career.salariesPaid - career.billsPaid - career.rentPaid - career.totalTaxes));
+  document.getElementById('career-i-spent').textContent = `${career.iSpent.toLocaleString('tr-TR')} İ`;
+  document.getElementById('career-customers-days').textContent = `${career.customersServed.toLocaleString('tr-TR')} / ${career.daysPlayed.toLocaleString('tr-TR')}`;
+  document.getElementById('career-rating').textContent = `⭐ ${state.rating.toFixed(1)} • ${state.reviewCount.toLocaleString('tr-TR')} yorum`;
+  document.getElementById('career-prestige').textContent = `${state.prestige} • Para +%${state.prestige} / XP +%${state.prestige * 2}`;
+  document.getElementById('prestige-confirm-panel').classList.add('hidden');
+  document.getElementById('prestige-action-row').classList.remove('hidden');
+  document.getElementById('game-complete-modal').classList.remove('hidden');
+}
+
+document.getElementById('btn-open-game-complete').addEventListener('click', openGameCompleteModal);
+document.getElementById('btn-open-game-complete-center').addEventListener('click', openGameCompleteModal);
+document.getElementById('btn-close-game-complete').addEventListener('click', () => document.getElementById('game-complete-modal').classList.add('hidden'));
+document.getElementById('btn-start-prestige').addEventListener('click', () => {
+  if (!isGameComplete()) return;
+  document.getElementById('prestige-action-row').classList.add('hidden');
+  document.getElementById('prestige-confirm-panel').classList.remove('hidden');
+});
+document.getElementById('btn-cancel-prestige').addEventListener('click', () => {
+  document.getElementById('prestige-confirm-panel').classList.add('hidden');
+  document.getElementById('prestige-action-row').classList.remove('hidden');
+});
+document.getElementById('btn-confirm-prestige').addEventListener('click', () => {
+  if (!isGameComplete()) {
+    showToast('⚠️ Prestij için tüm mağaza içeriklerini tamamla.', 'bg-rose-700/95 border-rose-400');
+    return;
+  }
+  const nextPrestige = state.prestige + 1;
+  resetGameWorld(nextPrestige, true);
+  showToast(`✨ Prestij ${nextPrestige}! Para +%${nextPrestige}, XP +%${nextPrestige * 2} kalıcı oldu.`, 'bg-amber-600/95 border-amber-300');
 });
 
 // --- 3D -> 2D DÜNYA ETİKETLERİ & HUD ---
 const tempVec = new THREE.Vector3();
 const laptopLabelWorldPos = new THREE.Vector3();
 const bankLabelWorldPos = new THREE.Vector3();
+const posLabelWorldPos = new THREE.Vector3();
 const stationLabelWorldPos = new THREE.Vector3();
 function projectToScreen(worldPos) {
   tempVec.copy(worldPos);
@@ -4079,6 +4491,13 @@ function updateWorldLabels() {
     bankLabelEl.style.top = `${bankScreen.y}px`;
   }
 
+  const posScreen = projectToScreen(posLabelWorldPos.set(posDeviceWorldPos.x, posDeviceWorldPos.y + 0.55, posDeviceWorldPos.z));
+  posLabelEl.style.display = posScreen.visible ? 'block' : 'none';
+  if (posScreen.visible) {
+    posLabelEl.style.left = `${posScreen.x}px`;
+    posLabelEl.style.top = `${posScreen.y}px`;
+  }
+
   stations.forEach(st => {
     if (st.cashPile <= 0) {
       st.labelEl.style.display = 'none';
@@ -4106,6 +4525,13 @@ function updateHUD() {
   document.getElementById('hud-lvl').textContent = state.level;
   document.getElementById('hud-xp-text').textContent = `${state.xp} / ${state.xpNext}`;
   document.getElementById('hud-xp-bar').style.width = `${Math.min(100, (state.xp / state.xpNext) * 100)}%`;
+
+  if (Date.now() >= completionCheckAt) {
+    completionCheckAt = Date.now() + 1000;
+    completionUnlocked = isGameComplete();
+  }
+  document.getElementById('btn-open-game-complete').classList.toggle('hidden', !completionUnlocked);
+  document.getElementById('game-complete-prompt-wrap').classList.toggle('hidden', !completionUnlocked);
 
   roomPartitions.esportsRoom.visible = !state.rooms.esportsRoom;
   roomPartitions.vipRoom.visible = !state.rooms.vipRoom;
