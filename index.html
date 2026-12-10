@@ -1,0 +1,3937 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05080f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>İnternet Kafe Simülatörü 3D - Ultra Edition</title>
+  <script>
+    window.addEventListener('error', event => {
+      const showError = () => {
+        const panel = document.getElementById('offline-fallback');
+        if (!panel) return;
+        panel.classList.remove('hidden');
+        const heading = panel.querySelector('h2');
+        const message = panel.querySelector('p');
+        if (heading) heading.textContent = 'Oyun başlatılamadı';
+        if (message) message.textContent = event.message
+          ? `Başlangıç hatası: ${event.message}`
+          : '3D dosyaları yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.';
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', showError, { once: true });
+      } else {
+        showError();
+      }
+    });
+    window.addEventListener('unhandledrejection', event => {
+      const panel = document.getElementById('offline-fallback');
+      if (!panel) return;
+      panel.classList.remove('hidden');
+      const heading = panel.querySelector('h2');
+      const message = panel.querySelector('p');
+      if (heading) heading.textContent = 'Oyun başlatılamadı';
+      if (message) message.textContent = `Başlangıç hatası: ${event.reason?.message || event.reason || 'bilinmeyen hata'}`;
+    });
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #03050a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .font-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      background: #070b14;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.98);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-hud {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.86), rgba(9, 13, 24, 0.90));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .laptop-bezel {
+      background: linear-gradient(145deg, #273549, #0b1120);
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.96), inset 0 1px 1px rgba(255,255,255,0.25);
+    }
+    .laptop-screen {
+      background: radial-gradient(circle at top right, #172554, #070b14 72%);
+    }
+    .btn-press {
+      transition: transform 0.08s ease, filter 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.96);
+    }
+    @keyframes pulseI {
+      0%, 100% { box-shadow: 0 0 10px rgba(192, 132, 252, 0.4); }
+      50% { box-shadow: 0 0 22px rgba(217, 70, 239, 0.95); }
+    }
+    .glow-i {
+      animation: pulseI 2.2s infinite;
+    }
+    .custom-scroll {
+      touch-action: pan-y;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    body, html {
+      background: radial-gradient(ellipse at 50% 0%, #172554 0%, #080d1b 48%, #03050a 100%);
+    }
+    #game-wrapper {
+      isolation: isolate;
+      background: linear-gradient(160deg, #101a32, #070b14 58%, #0b1020);
+      box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.12), 0 24px 90px rgba(0, 0, 0, 0.85);
+    }
+    #game-wrapper::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(2, 6, 23, 0.18) 100%);
+      box-shadow: inset 0 0 70px rgba(2, 6, 23, 0.38);
+    }
+    .glass-hud {
+      background: linear-gradient(145deg, rgba(17, 28, 51, 0.84), rgba(7, 12, 25, 0.91));
+      border-color: rgba(148, 190, 255, 0.18);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .laptop-bezel {
+      background: linear-gradient(145deg, #334155, #111827 35%, #080d18);
+      border-color: rgba(125, 211, 252, 0.28);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.82), 0 0 45px rgba(56, 189, 248, 0.10), inset 0 1px 1px rgba(255,255,255,0.22);
+    }
+    .laptop-screen {
+      background: radial-gradient(ellipse at 100% 0%, rgba(37, 99, 235, 0.20), transparent 45%),
+                  radial-gradient(ellipse at 0% 100%, rgba(139, 92, 246, 0.12), transparent 38%), #070b14;
+    }
+    button { font-family: inherit; letter-spacing: 0.01em; }
+    button:not(:disabled) { cursor: pointer; }
+    .btn-press:hover { filter: brightness(1.12); }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid rgba(125, 211, 252, 0.95);
+      outline-offset: 2px;
+    }
+    .custom-scroll { scrollbar-color: rgba(125, 211, 252, 0.42) transparent; }
+    @media (max-width: 380px) {
+      #game-wrapper > .absolute.top-0 { padding: 0.4rem; gap: 0.35rem; }
+      .glass-hud { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="gameCanvas"></canvas>
+  <canvas id="joystickCanvas" class="absolute inset-0 pointer-events-none z-10"></canvas>
+
+  <!-- ÜST MODERN HUD -->
+  <div class="absolute top-0 left-0 right-0 p-2.5 flex flex-col gap-1.5 pointer-events-none z-20">
+    <!-- Satır 1: Nakit, Banka, İ Maddesi -->
+    <div class="flex items-center justify-between gap-1.5">
+      <div class="glass-hud rounded-2xl px-2.5 py-1.5 flex items-center gap-2 flex-1 border-emerald-500/35">
+        <div class="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-sm shrink-0">💵</div>
+        <div class="leading-tight overflow-hidden">
+          <div class="text-[9px] uppercase tracking-wider text-emerald-300/80 font-semibold">Nakit</div>
+          <div id="hud-cash" class="text-white font-bold text-xs sm:text-sm truncate font-mono">0 ₺</div>
+        </div>
+      </div>
+
+      <div class="glass-hud rounded-2xl px-2.5 py-1.5 flex items-center gap-2 flex-1 border-sky-500/35">
+        <div class="w-7 h-7 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sm shrink-0">💳</div>
+        <div class="leading-tight overflow-hidden">
+          <div class="text-[9px] uppercase tracking-wider text-sky-300/80 font-semibold">Banka</div>
+          <div id="hud-bank" class="text-white font-bold text-xs sm:text-sm truncate font-mono">150 ₺</div>
+        </div>
+      </div>
+
+      <div class="glass-hud rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 border-purple-500/50 glow-i shrink-0">
+        <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-purple-500 to-fuchsia-600 flex items-center justify-center text-white font-extrabold text-sm shadow">İ</div>
+        <div class="leading-tight">
+          <div class="text-[9px] uppercase tracking-wider text-purple-300 font-semibold">Madde</div>
+          <div id="hud-i-token" class="text-white font-bold text-xs sm:text-sm font-mono">1</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Satır 2: Gün, Saat, Borç, Çöp, Hijyen -->
+    <div class="grid grid-cols-4 gap-1 text-[10px]">
+      <div class="glass-hud rounded-xl px-2 py-1 text-sky-200 font-mono font-bold border-sky-500/30 flex items-center justify-between">
+        <span id="hud-day-icon">☀️</span>
+        <span id="hud-day-clock">G1 09:00</span>
+      </div>
+      <div class="glass-hud rounded-xl px-2 py-1 text-amber-200 font-mono font-bold border-amber-500/30 truncate text-center">
+        🏦 <span id="hud-loan">0 ₺</span>
+      </div>
+      <div class="glass-hud rounded-xl px-2 py-1 text-rose-200 font-mono font-bold border-rose-500/30 text-center">
+        🗑️ <span id="hud-trash">0</span>
+      </div>
+      <div class="glass-hud rounded-xl px-2 py-1 text-emerald-200 font-mono font-bold border-emerald-500/30 text-center">
+        ✨ <span id="hud-hygiene">%100</span>
+      </div>
+    </div>
+
+    <!-- Satır 3: Seviye & XP Barı + Hızlı Butonlar -->
+    <div class="flex items-center gap-1.5">
+      <div class="glass-hud rounded-2xl px-3 py-1.5 flex-1 flex items-center gap-2.5">
+        <div class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-[11px] px-2 py-0.5 rounded-lg shadow shrink-0">
+          LVL <span id="hud-lvl">1</span>
+        </div>
+        <div class="flex-1">
+          <div class="flex justify-between text-[10px] text-slate-300 font-semibold mb-0.5">
+            <span>Deneyim</span>
+            <span id="hud-xp-text" class="font-mono">0 / 250</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+            <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 rounded-full transition-all duration-200" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-hud-laptop" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-sky-300 active:scale-95 border-sky-400/40" title="KafeOS Özeti">
+        📊
+      </button>
+      <button id="btn-cam" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-white active:scale-95" title="Kamera Açısı">
+        🎥
+      </button>
+      <button id="btn-sound" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-white active:scale-95" title="Ses">
+        🔊
+      </button>
+    </div>
+
+    <!-- Aktif Etkinlik & Yönlendirme Şeridi -->
+    <div id="event-banner" class="hidden glass-hud rounded-xl px-3 py-1 text-center text-[11px] font-bold text-amber-200 border-amber-400/50 bg-amber-950/70"></div>
+    <div id="guide-banner" class="glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-medium text-slate-200 border-slate-600/40">
+      💻 Yönetim işlemleri için girişteki <strong>Patron Masası Laptopu</strong>na yürü!
+    </div>
+  </div>
+
+  <!-- 3D Dünya Etiketleri -->
+  <div id="world-labels" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+  <!-- Patron Masası Yanındayken Çıkan Hızlı Erişim Butonu -->
+  <div id="laptop-prompt-wrap" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
+    <button id="btn-open-laptop-prompt" class="btn-press px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 text-white font-bold text-sm shadow-[0_10px_28px_rgba(37,99,235,0.65)] border border-sky-300/50 flex items-center gap-2.5">
+      <span class="text-lg">💻</span>
+      <span>KafeOS Laptopu Aç</span>
+    </button>
+  </div>
+
+  <!-- Toast Bildirimleri -->
+  <div id="toast-container" class="absolute top-36 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-none w-11/12"></div>
+
+  <!-- ===================================================================== -->
+  <!-- GÜN SONU KAR / ZARAR RAPORU MODALI                                    -->
+  <!-- ===================================================================== -->
+  <div id="eod-modal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-sky-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-md flex flex-col gap-3.5 shadow-[0_20px_60px_rgba(0,0,0,0.9)] text-white">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-sky-400 font-bold">Günlük Muhasebe Kapanışı</div>
+          <h2 id="eod-title" class="text-lg font-extrabold text-white">1. Gün Sonu Raporu</h2>
+        </div>
+        <div id="eod-badge" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+          KÂRLI GÜN
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="p-2.5 rounded-2xl bg-emerald-950/40 border border-emerald-500/30">
+          <div class="text-emerald-300/80 text-[10px] font-semibold">Oturum & Kafe Geliri</div>
+          <div id="eod-rev" class="text-sm sm:text-base font-extrabold font-mono text-emerald-400 mt-0.5">+0 ₺</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-rose-950/40 border border-rose-500/30">
+          <div class="text-rose-300/80 text-[10px] font-semibold">Elektrik & İnternet Faturası</div>
+          <div id="eod-bills" class="text-sm sm:text-base font-extrabold font-mono text-rose-400 mt-0.5">-0 ₺</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-amber-950/40 border border-amber-500/30">
+          <div class="text-amber-300/80 text-[10px] font-semibold">Çalışan Maaşları</div>
+          <div id="eod-wages" class="text-sm sm:text-base font-extrabold font-mono text-amber-400 mt-0.5">-0 ₺</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-purple-950/40 border border-purple-500/30">
+          <div class="text-purple-300/80 text-[10px] font-semibold">Kredi Faiz / Ödeme</div>
+          <div id="eod-loan-exp" class="text-sm sm:text-base font-extrabold font-mono text-purple-300 mt-0.5">-0 ₺</div>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-slate-400">Net Günlük Kâr / Zarar</div>
+          <div id="eod-net" class="text-xl font-extrabold font-mono text-emerald-400">+0 ₺</div>
+        </div>
+        <div class="text-right text-[11px] text-slate-300 font-mono">
+          <div>Müşteri: <strong id="eod-cust" class="text-white">0</strong></div>
+          <div>Hijyen: <strong id="eod-hyg" class="text-sky-300">%100</strong></div>
+        </div>
+      </div>
+
+      <div id="eod-note" class="text-[11px] text-slate-300 bg-slate-900/70 rounded-xl p-2.5 border border-slate-800">
+        Faturalar ve ödenebilen kredi faizi tahsil edilir. Ödenemeyen faiz borca ekli kalır.
+      </div>
+
+      <button id="btn-next-day" class="btn-press w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-sm shadow-lg">
+        ☀️ Yeni Güne Başla
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LAPTOP EKRANI ARAYÜZÜ (KafeOS v4.0)                                    -->
+  <!-- ===================================================================== -->
+  <div id="laptop-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md z-40 flex items-center justify-center p-2 sm:p-4">
+    <div class="laptop-bezel rounded-3xl p-2 sm:p-3 w-full max-w-lg h-[92%] flex flex-col border border-slate-700/80">
+      <div class="flex items-center justify-center pb-1.5 relative">
+        <div class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></div>
+        <span class="text-[9px] text-slate-300 font-mono ml-2 tracking-widest uppercase">KafeBook Pro • KafeOS v4.0 Ultra</span>
+      </div>
+
+      <div class="laptop-screen rounded-2xl flex-1 flex flex-col overflow-hidden border border-sky-500/25">
+        <div class="px-3 py-2 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-white font-bold text-xs tracking-wide">KafeOS</span>
+            <span id="os-day-badge" class="text-[10px] text-sky-300 font-mono px-1.5 py-0.5 rounded bg-sky-500/15">Gün 1</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-mono">
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">💵 <span id="os-cash">0 ₺</span></span>
+            <span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300">💳 <span id="os-bank">150 ₺</span></span>
+            <span class="px-2 py-0.5 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-300 font-bold"><span id="os-i">1</span> İ</span>
+            <button id="btn-close-laptop" class="ml-1 w-7 h-7 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold flex items-center justify-center text-xs shadow">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- 7 Sekme -->
+        <div class="grid grid-cols-7 gap-1 p-1.5 bg-slate-900/95 border-b border-slate-800">
+          <button data-tab="overview" class="os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-sky-600 text-white shadow relative">
+            <span class="text-sm leading-none">📊</span>
+            <span>Özet</span>
+          </button>
+
+          <button data-tab="bank" class="os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300 relative">
+            <span id="tab-badge-bank" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="text-sm leading-none">🏦</span>
+            <span>Banka</span>
+          </button>
+
+          <button data-tab="staff" class="os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300 relative">
+            <span class="text-sm leading-none">👷</span>
+            <span>Ekip</span>
+          </button>
+
+          <button data-tab="licenses" class="os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300 relative">
+            <span id="tab-badge-lic" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            <span class="text-sm leading-none">📜</span>
+            <span>Lisans</span>
+          </button>
+
+          <button data-tab="hardware" class="os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300">
+            <span class="text-sm leading-none">🖥️</span>
+            <span>Donanım</span>
+          </button>
+
+          <button data-tab="buffs" class="os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300 relative">
+            <span id="tab-badge-buff" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
+            <span class="w-4 h-4 rounded bg-fuchsia-600 text-white text-[10px] font-extrabold flex items-center justify-center leading-none">İ</span>
+            <span>Buff</span>
+          </button>
+
+          <button data-tab="customize" class="os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300 relative">
+            <span class="text-sm leading-none">🎨</span>
+            <span>Tasarım</span>
+          </button>
+        </div>
+
+        <div id="os-content" class="flex-1 overflow-y-auto custom-scroll p-3 flex flex-col gap-3"></div>
+
+        <div class="px-3 py-1.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
+          <span><strong id="os-cafe-title" class="text-sky-300">CYBER KAFE</strong> • LVL <strong id="os-lvl" class="text-amber-400">1</strong></span>
+          <div class="flex items-center gap-3">
+            <button id="btn-privacy-policy" class="text-sky-400 hover:text-sky-300 underline font-semibold">Gizlilik</button>
+            <button id="btn-reset-save" class="text-rose-400 hover:text-rose-300 underline font-semibold">Sıfırla</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-1.5 flex justify-center">
+        <div class="w-16 h-1 rounded-full bg-slate-700"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gizlilik Politikası Penceresi -->
+  <div id="privacy-modal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-4 w-full max-w-md max-h-[82%] flex flex-col gap-3 shadow-2xl text-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-extrabold text-white">🛡️ Gizlilik Politikası & Veri Güvenliği</h3>
+        <button id="btn-close-privacy" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">✕</button>
+      </div>
+      <div class="overflow-y-auto custom-scroll text-xs text-slate-300 leading-relaxed space-y-2 pr-1">
+        <p><strong>1. Yerel Depolama:</strong> Oyun ilerlemesi cihazınızın yerel tarayıcı hafızasında (LocalStorage) saklanır.</p>
+        <p><strong>2. Dışa/İçe Aktarma:</strong> KafeOS Özet sekmesinden kayıt kodunuzu kopyalayıp yedekleyebilirsiniz.</p>
+        <p><strong>3. İzinler:</strong> Ekran uykusunu önlemek için desteklenen cihazlarda Wake Lock kullanılır.</p>
+        <p><strong>4. Kayıtları silme:</strong> KafeOS içindeki Sıfırla düğmesi mevcut oyunu siler. Tarayıcı site verilerini temizlemek de bu cihazdaki kaydı kaldırabilir.</p>
+        <p><strong>5. İnternet bağlantısı:</strong> 3D motor ve arayüz stilleri CDN üzerinden yüklenir; ilk açılışta internet bağlantısı gerekir.</p>
+      </div>
+      <button id="btn-accept-privacy" class="btn-press w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Anladım, Kapat</button>
+    </div>
+  </div>
+
+  <!-- Offline / Kütüphane Kontrol Ekranı -->
+  <div id="offline-fallback" class="hidden absolute inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-6 text-center text-white gap-3">
+    <div class="text-4xl">📡</div>
+    <h2 class="text-base font-extrabold">3D Motor Dosyası Yüklenemedi</h2>
+    <p class="text-xs text-slate-400 max-w-xs"><code>three.min.js</code> yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.</p>
+    <button onclick="location.reload()" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Tekrar Dene</button>
+  </div>
+</div>
+
+<script>
+if (typeof THREE === 'undefined') {
+  document.getElementById('offline-fallback').classList.remove('hidden');
+  throw new Error('THREE.js yüklenemedi');
+}
+
+// --- PLAY STORE / CAPACITOR & ADMOB ÖDÜLLÜ REKLAM KÖPRÜSÜ ---
+window.PlayStoreBridge = {
+  isNative: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
+  async showRewardedAd(rewardType, onRewardSuccess) {
+    try {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+        const { AdMob } = window.Capacitor.Plugins;
+        await AdMob.prepareRewardVideoAd({
+          adId: 'ca-app-pub-3940256099942544/5224354917',
+          isTesting: true
+        });
+        const rewardItem = await AdMob.showRewardVideoAd();
+        if (rewardItem) {
+          onRewardSuccess();
+          return;
+        }
+      }
+    } catch (err) {
+      sfx.error();
+      showToast('⚠️ Reklam şu an yüklenemedi.', 'bg-rose-700/95 border-rose-400');
+      return;
+    }
+    showToast('ℹ️ Ödüllü reklam yalnızca mobil uygulama sürümünde aktiftir.', 'bg-amber-700/95 border-amber-300');
+  }
+};
+
+document.addEventListener('backbutton', e => {
+  const privacyModal = document.getElementById('privacy-modal');
+  const laptopModal = document.getElementById('laptop-modal');
+  if (!privacyModal.classList.contains('hidden')) {
+    e.preventDefault();
+    privacyModal.classList.add('hidden');
+  } else if (!laptopModal.classList.contains('hidden')) {
+    e.preventDefault();
+    closeLaptopOS();
+  }
+}, false);
+
+async function requestScreenWakeLock() {
+  try {
+    if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') requestScreenWakeLock();
+});
+requestScreenWakeLock();
+
+const SAVE_KEY = 'internet_kafe_sim_3d_ultra_v4';
+
+// --- PROSEDÜREL SES MOTORU ---
+class SoundFX {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  playTone(freq, type = 'sine', duration = 0.12, vol = 0.12, slideTo = null) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {}
+  }
+  cash() { this.playTone(920, 'triangle', 0.08, 0.13, 1400); }
+  trash() { this.playTone(320, 'square', 0.07, 0.08, 190); }
+  laptopOpen() { this.playTone(480, 'sine', 0.09, 0.1, 760); }
+  deposit() {
+    this.playTone(580, 'sine', 0.08, 0.13, 880);
+    setTimeout(() => this.playTone(1046, 'sine', 0.14, 0.15, 1568), 65);
+  }
+  upgrade() {
+    this.playTone(440, 'triangle', 0.09, 0.11, 660);
+    setTimeout(() => this.playTone(660, 'triangle', 0.14, 0.13, 990), 85);
+  }
+  levelUp() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+      setTimeout(() => this.playTone(n, 'triangle', 0.16, 0.14), i * 80);
+    });
+  }
+  error() { this.playTone(170, 'sawtooth', 0.15, 0.1, 115); }
+}
+const sfx = new SoundFX();
+
+// --- ÖZELLEŞTİRME KATALOĞU ---
+const FLOOR_THEMES = [
+  { id: 'oak', name: 'Klasik Meşe Parke', cost: 0, base: '#5a3a22', accent: '#3d2514', rough: 0.36, metal: 0.12, pattern: 'wood' },
+  { id: 'walnut', name: 'Koyu Ceviz Parke', cost: 450, base: '#382013', accent: '#1f1008', rough: 0.30, metal: 0.14, pattern: 'wood' },
+  { id: 'concrete', name: 'Endüstriyel Beton', cost: 1100, base: '#475569', accent: '#334155', rough: 0.65, metal: 0.18, pattern: 'tile' },
+  { id: 'redCarpet', name: 'VIP Kırmızı Halı', cost: 2400, base: '#7f1d1d', accent: '#991b1b', rough: 0.85, metal: 0.02, pattern: 'carpet' },
+  { id: 'blackMarble', name: 'Siyah Granit Mermer', cost: 5200, base: '#0f172a', accent: '#38bdf8', rough: 0.12, metal: 0.42, pattern: 'marble' },
+  { id: 'epoxyCyber', name: 'Cyber Epoksi Zemin', cost: 11500, base: '#1e1b4b', accent: '#a855f7', rough: 0.16, metal: 0.35, pattern: 'hex' },
+  { id: 'carbonFloor', name: 'Karbon Fiber Zemin', cost: 24000, base: '#18181b', accent: '#27272a', rough: 0.24, metal: 0.52, pattern: 'carbon' },
+  { id: 'goldMarble', name: 'Altın Damarlı Mermer', cost: 50000, base: '#1c1917', accent: '#f59e0b', rough: 0.10, metal: 0.50, pattern: 'marble' }
+];
+
+const WALL_THEMES = [
+  { id: 'darkBrick', name: 'Koyu Mimari Tuğla', cost: 0, base: '#1a2333', accent: '#28354b', pattern: 'brick' },
+  { id: 'woodSlats', name: 'Akustik Ahşap Çıta', cost: 600, base: '#291d16', accent: '#78350f', pattern: 'slats' },
+  { id: 'whiteMarble', name: 'Beyaz Mermer Duvar', cost: 1600, base: '#cbd5e1', accent: '#64748b', pattern: 'marble' },
+  { id: 'warmStone', name: 'Doğal Kültür Taşı', cost: 3400, base: '#44403c', accent: '#78716c', pattern: 'brick' },
+  { id: 'cyberNeon', name: 'Cyberpunk Neon Panel', cost: 7500, base: '#0f172a', accent: '#38bdf8', pattern: 'neonGrid' },
+  { id: 'graffiti', name: 'E-Spor Grafiti Duvar', cost: 15000, base: '#1e1b4b', accent: '#ec4899', pattern: 'graffiti' },
+  { id: 'carbonSteel', name: 'Karbon & Çelik Zırh', cost: 32000, base: '#18181b', accent: '#52525b', pattern: 'carbon' },
+  { id: 'goldLuxury', name: 'Altın Varak Lüks Panel', cost: 65000, base: '#272014', accent: '#fbbf24', pattern: 'neonGrid' }
+];
+
+const LIGHT_THEMES = [
+  { id: 'iceBlue', name: 'Buz Mavisi (Varsayılan)', cost: 0, left: 0x38bdf8, right: 0xc084fc, sign: '#38bdf8' },
+  { id: 'cyberPurple', name: 'Siber Mor & Magenta', cost: 850, left: 0xa855f7, right: 0xec4899, sign: '#e879f9' },
+  { id: 'emeraldMatrix', name: 'Zümrüt Matrix Yeşili', cost: 2200, left: 0x10b981, right: 0x22d3ee, sign: '#34d399' },
+  { id: 'crimsonArena', name: 'Kızıl E-Spor Arenası', cost: 5500, left: 0xef4444, right: 0xf97316, sign: '#f87171' },
+  { id: 'sunsetGold', name: 'Altın Gün Batımı', cost: 12000, left: 0xf59e0b, right: 0xfbbf24, sign: '#fbbf24' },
+  { id: 'pureStudio', name: 'Saf Beyaz Stüdyo', cost: 26000, left: 0xf8fafc, right: 0xe0f2fe, sign: '#ffffff' }
+];
+
+const LOAN_PACKAGES = [
+  { id: 'micro', title: 'Esnaf Başlangıç Kredisi', principal: 600, totalRepay: 720, installment: 180, reqLvl: 1 },
+  { id: 'growth', title: 'Salon Büyütme Kredisi', principal: 2500, totalRepay: 3100, installment: 620, reqLvl: 3 },
+  { id: 'arena', title: 'E-Spor & VIP Yatırım Kredisi', principal: 12000, totalRepay: 15200, installment: 1900, reqLvl: 6 },
+  { id: 'mega', title: 'Kurumsal Zincir Kredisi', principal: 65000, totalRepay: 84500, installment: 8450, reqLvl: 11 }
+];
+
+const DAILY_GOALS = [
+  { id: 'g_deposit', title: 'Kartına 500 ₺ Biriktir', desc: 'Banka kartı bakiyeni 500 ₺ üzerine çıkar.', check: s => s.bank >= 500, rewardBank: 150, rewardI: 1 },
+  { id: 'g_pc3', title: '3 İstasyon Kur', desc: 'En az 3 oyun istasyonunu aktif et.', check: (s, sts) => sts.filter(x => x.level > 0).length >= 3, rewardBank: 350, rewardI: 1 },
+  { id: 'g_staff1', title: 'İlk Çalışanını İşe Al', desc: 'Ekip sekmesinden en az 1 çalışan al.', check: s => Object.values(s.staff).some(w => w.hired), rewardBank: 400, rewardI: 1 },
+  { id: 'g_lvl4', title: 'Seviye 4 İşletmeci', desc: 'Kafe seviyeni 4 yap.', check: s => s.level >= 4, rewardBank: 900, rewardI: 2 },
+  { id: 'g_room2', title: '2. Salonu Aç', desc: 'E-Spor Turnuva Arenası bölmesini aç.', check: s => s.rooms.esportsRoom, rewardBank: 1800, rewardI: 2 }
+];
+
+// --- VARSAYILAN OYUN DURUMU ---
+function createDefaultState() {
+  return {
+    cafeName: 'CYBER KAFE',
+    nameChanges: 0,
+    cash: 0,
+    bank: 150,
+    level: 1,
+    xp: 0,
+    xpNext: 250,
+    iToken: 1,
+    day: 1,
+    dayTime: 0, // 0 .. 150 saniye (09:00 -> 24:00)
+    dailyStats: {
+      revenue: 0,
+      wagesPaid: 0,
+      loanInterest: 0,
+      customersServed: 0
+    },
+    dayHistory: [],
+    claimedGoals: [],
+    loan: {
+      active: false,
+      packageId: null,
+      title: '',
+      remainingDebt: 0,
+      installmentAmount: 0,
+      interestTimer: 40
+    },
+    staff: {
+      collector: { hired: false, level: 1, maxLevel: 15, hireCost: 450, reqLvl: 1, wagePerMin: 25, shirt: 0x059669, roleName: 'Para Toplayıcı', desc: 'Masalardaki nakit yığınlarını toplayıp sana (patrona) getirir.' },
+      janitor: { hired: false, level: 1, maxLevel: 15, hireCost: 380, reqLvl: 1, wagePerMin: 20, shirt: 0x0284c7, roleName: 'Çöpçü', desc: 'Yere atılan 3D çöpleri toplayıp hijyeni %100 seviyesinde tutar.' },
+      technician: { hired: false, level: 1, maxLevel: 15, hireCost: 950, reqLvl: 2, wagePerMin: 45, shirt: 0xd97706, roleName: 'Teknisyen', desc: 'İstasyonların yıpranmasını/bakımını halleder ve cihaz verimliliğini artırır.' },
+      barista: { hired: false, level: 1, maxLevel: 15, hireCost: 1400, reqLvl: 3, wagePerMin: 60, shirt: 0xdb2777, roleName: 'Garson & Barista', desc: 'İçecek/atıştırmalık servisiyle bahşiş ve oturum gelirini artırır.' },
+      host: { hired: false, level: 1, maxLevel: 15, hireCost: 2200, reqLvl: 4, wagePerMin: 85, shirt: 0x7c3aed, roleName: 'Karşılama Görevlisi', desc: 'Girişte müşterileri karşılayıp müşteri akış hızını artırır.' }
+    },
+    transactions: [
+      { text: 'İşletme Başlangıç Sermayesi', amount: '+150 ₺', type: 'in' }
+    ],
+    customization: {
+      floor: 'oak',
+      wall: 'darkBrick',
+      light: 'iceBlue',
+      ownedFloors: ['oak'],
+      ownedWalls: ['darkBrick'],
+      ownedLights: ['iceBlue']
+    },
+    licenses: [
+      { id: 'games', name: 'Temel Oyunlar Lisansı', desc: 'Online E-Spor oyun paketi. Tüm PC gelirlerini %25 artırır.', icon: '🎮', cost: 350, reqLevel: 1, unlocked: false },
+      { id: 'snacks', name: 'İçecek & Atıştırmalık Barı', desc: 'Müşteriler oturum sonunda ekstra %18 yiyecek/içecek ödemesi bırakır.', icon: '🥤', cost: 850, reqLevel: 2, unlocked: false },
+      { id: 'arcade', name: 'Atari Salonu Lisansı', desc: 'Klasik ve modern 3D Atari kabinlerinin kurulum iznini açar.', icon: '🕹️', cost: 1850, reqLevel: 3, unlocked: false },
+      { id: 'fiber', name: '10 Gbps Fiber Altyapı', desc: 'Düşük ping garantisi! Tüm istasyonların gelirini %22 artırır.', icon: '🌐', cost: 3900, reqLevel: 4, unlocked: false },
+      { id: 'night', name: '7/24 Gece Tarifesi', desc: 'Gece maratonu müşterileri kazancı %25 ve XP kazanımını %15 artırır.', icon: '🌙', cost: 7800, reqLevel: 5, unlocked: false },
+      { id: 'ps', name: 'PlayStation VIP Lisansı', desc: '4K OLED TV ve deri koltuklu VIP konsol istasyonlarını açar.', icon: '🎯', cost: 15500, reqLevel: 6, unlocked: false },
+      { id: 'esports', name: 'E-Spor Turnuva Lisansı', desc: 'Resmi takım antrenmanları ile PC & Konsol gelirlerini %30 katlar.', icon: '🏆', cost: 31000, reqLevel: 8, unlocked: false },
+      { id: 'streamer', name: 'Yayıncı & Stüdyo Lisansı', desc: 'Canlı yayın sponsorluklarıyla tüm istasyon gelirlerine +%30 ekler.', icon: '🎙️', cost: 62000, reqLevel: 10, unlocked: false },
+      { id: 'vr', name: 'VR Sanal Gerçeklik Lisansı', desc: 'Gelecek Teknolojileri salonunda VR Arena platformlarını açar.', icon: '🥽', cost: 125000, reqLevel: 12, unlocked: false },
+      { id: 'simrig', name: 'Yarış Simülatörü Lisansı', desc: 'Profesyonel direksiyon ve hidrolik simülasyon gelirlerini %35 artırır.', icon: '🏎️', cost: 250000, reqLevel: 14, unlocked: false },
+      { id: 'vipClub', name: 'Elit Üyelik Kulübü', desc: 'Platin kartlı VIP müşteriler tüm masa ödemelerini %40 artırır.', icon: '💎', cost: 500000, reqLevel: 16, unlocked: false },
+      { id: 'cloudGpu', name: 'Bulut Render & AI Sunucu', desc: 'Boşta kalan işlem gücü tüm kafe gelirlerini %45 yükseltir.', icon: '🧠', cost: 1000000, reqLevel: 18, unlocked: false },
+      { id: 'franchise', name: 'Ulusal Marka Franchising', desc: 'Marka değerini zirveye taşır, tüm kazançlara +%50 çarpan verir.', icon: '🏢', cost: 2200000, reqLevel: 21, unlocked: false },
+      { id: 'metaverse', name: 'Kuantum & Metaverse Merkezi', desc: 'Nihai teknoloji lisansı! Tüm gelir ve XP kazancını %65 artırır.', icon: '🌌', cost: 5000000, reqLevel: 25, unlocked: false }
+    ],
+    buffs: [
+      { id: 'customerRate', name: 'Müşteri Akını', desc: 'Sokaktan kafeye giren müşteri sıklığını artırır.', icon: '👥', level: 0, maxLevel: 25, baseICost: 1, costStep: 1, bonusPerLevel: 10 },
+      { id: 'cashMult', name: 'Nakit Çarpanı', desc: 'Müşterilerin masaya bıraktığı nakit tutarını artırır.', icon: '💵', level: 0, maxLevel: 30, baseICost: 1, costStep: 2, bonusPerLevel: 14 },
+      { id: 'xpMult', name: 'XP & Tecrübe Çarpanı', desc: 'Daha hızlı seviye atlayıp İ maddesi kazanmanı sağlar.', icon: '⭐', level: 0, maxLevel: 25, baseICost: 2, costStep: 2, bonusPerLevel: 15 },
+      { id: 'moveSpeed', name: 'Patron Çevikliği', desc: 'Patronun yürüme ve nakit/çöp toplama hızını artırır.', icon: '⚡', level: 0, maxLevel: 15, baseICost: 1, costStep: 1, bonusPerLevel: 9 },
+      { id: 'sessionSpeed', name: 'Hızlı Oturum Döngüsü', desc: 'Müşterilerin oyun süresini kısaltarak masaları hızlandırır.', icon: '⏱️', level: 0, maxLevel: 20, baseICost: 2, costStep: 2, bonusPerLevel: 7 },
+      { id: 'vipTip', name: 'Cömert Bahşiş Şansı', desc: 'Müşterilerin oturum sonunda ekstra bahşiş bırakmasını sağlar.', icon: '🪙', level: 0, maxLevel: 25, baseICost: 1, costStep: 2, bonusPerLevel: 12 },
+      { id: 'pcMastery', name: 'PC Donanım Ustalığı', desc: 'Sadece Bilgisayar istasyonlarının gelirini ekstra artırır.', icon: '🖥️', level: 0, maxLevel: 25, baseICost: 2, costStep: 2, bonusPerLevel: 16 },
+      { id: 'arcadeMastery', name: 'Atari & Retro Tutkusu', desc: 'Atari kabinlerinin jeton ve nakit gelirini artırır.', icon: '🕹️', level: 0, maxLevel: 20, baseICost: 2, costStep: 2, bonusPerLevel: 18 },
+      { id: 'psMastery', name: 'Konsol VIP Konforu', desc: 'PlayStation VIP köşelerinin saatlik ücretini artırır.', icon: '🎮', level: 0, maxLevel: 20, baseICost: 3, costStep: 2, bonusPerLevel: 18 },
+      { id: 'vrMastery', name: 'VR İmmersiyon Gücü', desc: 'VR Arena istasyonlarının gelirini katlar.', icon: '🥽', level: 0, maxLevel: 20, baseICost: 3, costStep: 3, bonusPerLevel: 20 },
+      { id: 'bankInterest', name: 'KafeBank Nakit Primi', desc: 'Laptop üzerinden karta nakit yatırırken ekstra bonus para verir.', icon: '🏦', level: 0, maxLevel: 20, baseICost: 2, costStep: 2, bonusPerLevel: 8 },
+      { id: 'discount', name: 'Tedarikçi İndirimi', desc: 'Tüm donanım ve yükseltme maliyetlerini düşürür.', icon: '🏷️', level: 0, maxLevel: 15, baseICost: 3, costStep: 3, bonusPerLevel: 3 },
+      { id: 'drinkSales', name: 'Enerji İçeceği Satışı', desc: 'Her müşteri masaya ekstra içecek parası bırakır.', icon: '⚡', level: 0, maxLevel: 25, baseICost: 1, costStep: 2, bonusPerLevel: 11 },
+      { id: 'adCampaign', name: 'Sosyal Medya Reklamı', desc: 'Hem müşteri geliş hızını hem nakit gelirini artırır.', icon: '📢', level: 0, maxLevel: 20, baseICost: 2, costStep: 2, bonusPerLevel: 10 },
+      { id: 'depositXp', name: 'Finansal Zeka XP', desc: 'Banka kartına para yatırırken kazanılan XP miktarını artırır.', icon: '📈', level: 0, maxLevel: 15, baseICost: 2, costStep: 2, bonusPerLevel: 25 },
+      { id: 'luckyI', name: 'Şanslı İ Madeni', desc: 'Müşteri oturumu bittiğinde anında +1 İ maddesi kazanma şansı verir.', icon: '🔮', level: 0, maxLevel: 15, baseICost: 4, costStep: 4, bonusPerLevel: 2 }
+    ],
+    rooms: {
+      main: true,
+      esportsRoom: false,
+      vipRoom: false,
+      vrLab: false
+    },
+    stationLevels: {
+      pc_1: 1
+    },
+    worldState: null
+  };
+}
+
+let state = createDefaultState();
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    state.cafeName = saved.cafeName || 'CYBER KAFE';
+    state.nameChanges = saved.nameChanges ?? 0;
+    state.cash = saved.cash ?? 0;
+    state.bank = saved.bank ?? 150;
+    state.level = saved.level ?? 1;
+    state.xp = saved.xp ?? 0;
+    state.xpNext = saved.xpNext ?? 250;
+    state.iToken = saved.iToken ?? 1;
+    state.day = saved.day ?? 1;
+    state.dayTime = saved.dayTime ?? 0;
+    if (saved.dailyStats) Object.assign(state.dailyStats, saved.dailyStats);
+    if (Array.isArray(saved.dayHistory)) state.dayHistory = saved.dayHistory.slice(0, 10);
+    if (Array.isArray(saved.claimedGoals)) state.claimedGoals = saved.claimedGoals;
+    if (saved.loan) Object.assign(state.loan, saved.loan);
+    if (saved.staff) {
+      Object.keys(state.staff).forEach(k => {
+        if (saved.staff[k]) {
+          state.staff[k].hired = !!saved.staff[k].hired;
+          state.staff[k].level = saved.staff[k].level ?? 1;
+        }
+      });
+    }
+    if (Array.isArray(saved.transactions)) state.transactions = saved.transactions.slice(0, 10);
+    if (saved.customization) Object.assign(state.customization, saved.customization);
+    if (saved.rooms) Object.assign(state.rooms, saved.rooms);
+    if (saved.stationLevels) Object.assign(state.stationLevels, saved.stationLevels);
+    if (saved.worldState) state.worldState = saved.worldState;
+    if (Array.isArray(saved.licenses)) {
+      saved.licenses.forEach(sl => {
+        const t = state.licenses.find(l => l.id === sl.id);
+        if (t) t.unlocked = !!sl.unlocked;
+      });
+    }
+    if (Array.isArray(saved.buffs)) {
+      saved.buffs.forEach(sb => {
+        const t = state.buffs.find(b => b.id === sb.id);
+        if (t) t.level = sb.level ?? 0;
+      });
+    }
+  } catch (e) {
+    state = createDefaultState();
+    showToast('⚠️ Kayıt okunamadı; yeni oyun açıldı. Eski kayıt silinmedi.', 'bg-amber-700/95 border-amber-300');
+  }
+}
+
+function saveGame() {
+  try {
+    state.worldState = {
+      stations: typeof stations !== 'undefined' ? stations.map(st => ({ id: st.id, cashPile: st.cashPile, wear: st.wear })) : [],
+      trash: typeof trashItems !== 'undefined' ? trashItems.map(t => ({ x: t.x, z: t.z })) : []
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function addTransaction(text, amount, type = 'in') {
+  state.transactions.unshift({ text, amount, type });
+  if (state.transactions.length > 10) state.transactions.pop();
+}
+
+loadGame();
+
+// =========================================================================
+// GELİŞMİŞ PROSEDÜREL PBR DOKU & ÇEVRE ÜRETİCİLERİ
+// =========================================================================
+const textureCache = {};
+
+function getFloorTextures(themeId) {
+  if (textureCache['floor_' + themeId]) return textureCache['floor_' + themeId];
+  const theme = FLOOR_THEMES.find(t => t.id === themeId) || FLOOR_THEMES[0];
+  const size = 1024;
+  const colC = document.createElement('canvas');
+  const bumpC = document.createElement('canvas');
+  colC.width = bumpC.width = size;
+  colC.height = bumpC.height = size;
+  const ctx = colC.getContext('2d');
+  const bCtx = bumpC.getContext('2d');
+
+  ctx.fillStyle = theme.base;
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, size, size);
+
+  if (theme.pattern === 'wood') {
+    const plankH = 64;
+    for (let row = 0; row < size / plankH; row++) {
+      const y = row * plankH;
+      ctx.fillStyle = row % 2 === 0 ? theme.base : theme.accent;
+      ctx.fillRect(0, y, size, plankH);
+      for (let g = 0; g < 14; g++) {
+        const gy = y + 3 + g * 4.5;
+        ctx.strokeStyle = 'rgba(0,0,0,0.24)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.bezierCurveTo(340, gy + 3, 680, gy - 3, size, gy);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#0f0703';
+      ctx.fillRect(0, y + plankH - 2, size, 2);
+      bCtx.fillStyle = '#151515';
+      bCtx.fillRect(0, y + plankH - 2, size, 2);
+      const jx = ((row * 310) % (size - 60)) + 30;
+      ctx.fillRect(jx, y, 2, plankH);
+      bCtx.fillRect(jx, y, 2, plankH);
+    }
+  } else if (theme.pattern === 'marble') {
+    for (let i = 0; i < 32; i++) {
+      ctx.strokeStyle = theme.accent;
+      ctx.globalAlpha = 0.25 + (i % 4) * 0.08;
+      ctx.lineWidth = 1.5 + (i % 3);
+      ctx.beginPath();
+      let vx = (i * 173) % size;
+      let vy = 0;
+      ctx.moveTo(vx, vy);
+      while (vy < size) {
+        vy += 64;
+        vx += Math.sin(vy * 0.02 + i) * 38;
+        ctx.lineTo(vx, vy);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (let g = 0; g < size; g += 256) {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(0, g, size, 3);
+      ctx.fillRect(g, 0, 3, size);
+      bCtx.fillStyle = '#202020';
+      bCtx.fillRect(0, g, size, 3);
+      bCtx.fillRect(g, 0, 3, size);
+    }
+  } else if (theme.pattern === 'hex' || theme.pattern === 'carbon') {
+    const step = theme.pattern === 'carbon' ? 16 : 64;
+    for (let y = 0; y < size; y += step) {
+      for (let x = 0; x < size; x += step) {
+        ctx.fillStyle = ((x + y) / step) % 2 === 0 ? theme.base : theme.accent;
+        ctx.fillRect(x, y, step - 1, step - 1);
+        bCtx.fillStyle = ((x + y) / step) % 2 === 0 ? '#a8a8a8' : '#505050';
+        bCtx.fillRect(x, y, step - 1, step - 1);
+      }
+    }
+  } else {
+    for (let i = 0; i < 14000; i++) {
+      const rx = (i * 97) % size;
+      const ry = (i * 193) % size;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.09)';
+      ctx.fillRect(rx, ry, 3, 3);
+      bCtx.fillStyle = i % 2 === 0 ? '#9c9c9c' : '#606060';
+      bCtx.fillRect(rx, ry, 3, 3);
+    }
+  }
+
+  const map = new THREE.CanvasTexture(colC);
+  const bumpMap = new THREE.CanvasTexture(bumpC);
+  [map, bumpMap].forEach(t => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(5, 6);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  });
+  map.encoding = THREE.sRGBEncoding;
+  const res = { map, bumpMap, rough: theme.rough, metal: theme.metal };
+  textureCache['floor_' + themeId] = res;
+  return res;
+}
+
+function getWallTextures(themeId) {
+  if (textureCache['wall_' + themeId]) return textureCache['wall_' + themeId];
+  const theme = WALL_THEMES.find(t => t.id === themeId) || WALL_THEMES[0];
+  const size = 512;
+  const colC = document.createElement('canvas');
+  const bumpC = document.createElement('canvas');
+  colC.width = bumpC.width = size;
+  colC.height = bumpC.height = size;
+  const ctx = colC.getContext('2d');
+  const bCtx = bumpC.getContext('2d');
+
+  ctx.fillStyle = theme.base;
+  ctx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#404040';
+  bCtx.fillRect(0, 0, size, size);
+
+  if (theme.pattern === 'brick') {
+    const bh = 32, bw = 64;
+    for (let r = 0; r < size / bh; r++) {
+      const off = (r % 2) * (bw / 2);
+      for (let c = -1; c < size / bw + 1; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? theme.base : theme.accent;
+        ctx.fillRect(c * bw + off + 2, r * bh + 2, bw - 4, bh - 4);
+        bCtx.fillStyle = '#c8c8c8';
+        bCtx.fillRect(c * bw + off + 2, r * bh + 2, bw - 4, bh - 4);
+      }
+    }
+  } else if (theme.pattern === 'slats') {
+    for (let x = 0; x < size; x += 24) {
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(x, 0, 14, size);
+      bCtx.fillStyle = '#d0d0d0';
+      bCtx.fillRect(x, 0, 14, size);
+    }
+  } else if (theme.pattern === 'neonGrid') {
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 3;
+    for (let g = 0; g < size; g += 64) {
+      ctx.strokeRect(g + 4, 4, 56, size - 8);
+      bCtx.fillStyle = '#b0b0b0';
+      bCtx.fillRect(g + 4, 4, 56, size - 8);
+    }
+  } else if (theme.pattern === 'graffiti') {
+    const cols = ['#ec4899', '#38bdf8', '#facc15', '#10b981', '#a855f7'];
+    for (let i = 0; i < 18; i++) {
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.arc((i * 89) % size, (i * 131) % size, 24 + (i % 4) * 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    for (let y = 0; y < size; y += 16) {
+      for (let x = 0; x < size; x += 16) {
+        ctx.fillStyle = ((x + y) / 16) % 2 === 0 ? theme.base : theme.accent;
+        ctx.fillRect(x, y, 15, 15);
+      }
+    }
+  }
+
+  const map = new THREE.CanvasTexture(colC);
+  const bumpMap = new THREE.CanvasTexture(bumpC);
+  [map, bumpMap].forEach(t => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(6, 1.5);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  });
+  map.encoding = THREE.sRGBEncoding;
+  const res = { map, bumpMap };
+  textureCache['wall_' + themeId] = res;
+  return res;
+}
+
+function createCafeSignTexture(cafeName, signHexColor = '#38bdf8') {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, 1024, 256);
+  grad.addColorStop(0, '#070b14');
+  grad.addColorStop(0.5, '#0f172a');
+  grad.addColorStop(1, '#070b14');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 256);
+
+  ctx.strokeStyle = signHexColor;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(14, 14, 996, 228);
+
+  const displayTitle = (cafeName || 'CYBER KAFE').toUpperCase().slice(0, 22);
+  ctx.shadowColor = signHexColor;
+  ctx.shadowBlur = 32;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 78px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(displayTitle, 512, 114);
+
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = signHexColor;
+  ctx.font = 'bold 24px monospace';
+  ctx.fillText('★ E-SPOR • GAMING • VIP ARENA • 7/24 ★', 512, 196);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function createScreenTexture(mode = 'fps') {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 320;
+  const ctx = c.getContext('2d');
+
+  if (mode === 'laptop') {
+    const grad = ctx.createLinearGradient(0, 0, 512, 320);
+    grad.addColorStop(0, '#0369a1');
+    grad.addColorStop(0.5, '#1e1b4b');
+    grad.addColorStop(1, '#090d16');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 320);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.92)';
+    ctx.fillRect(36, 28, 440, 250);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(36, 28, 440, 28);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(56, 74, 190, 84);
+    ctx.fillStyle = '#a855f7';
+    ctx.fillRect(262, 74, 194, 84);
+  } else {
+    const sky = ctx.createLinearGradient(0, 0, 0, 210);
+    sky.addColorStop(0, '#0c192c');
+    sky.addColorStop(0.55, '#1d4ed8');
+    sky.addColorStop(1, '#38bdf8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 512, 210);
+
+    const ground = ctx.createLinearGradient(0, 200, 0, 320);
+    ground.addColorStop(0, '#064e3b');
+    ground.addColorStop(1, '#022c22');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 200, 512, 120);
+
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(20, 282, 130, 16);
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(256, 160, 14, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  // Ekran dokuları renderer oluşturulmadan önce hazırlandığı için sabit,
+  // düşük maliyetli bir filtre seviyesi kullanılır.
+  tex.anisotropy = 4;
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function createPosterTexture(variant = 0) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 360;
+  const ctx = c.getContext('2d');
+  const palettes = [
+    ['#0f172a', '#0284c7', '#38bdf8', 'CYBER ARENA'],
+    ['#1e1b4b', '#7c3aed', '#e879f9', 'PRO LEAGUE'],
+    ['#18181b', '#d97706', '#fbbf24', 'CHAMPIONSHIP'],
+    ['#052e16', '#059669', '#34d399', 'VALOR MASTERS']
+  ];
+  const [bg, mid, accent, title] = palettes[variant % palettes.length];
+  const grad = ctx.createLinearGradient(0, 0, 256, 360);
+  grad.addColorStop(0, bg);
+  grad.addColorStop(1, mid);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 360);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, 228, 332);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 128, 295);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function createFabricBumpTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 2) {
+    for (let x = 0; x < 128; x += 2) {
+      const v = ((x + y) % 4 === 0) ? 148 : 108;
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  return tex;
+}
+
+const leatherBump = createFabricBumpTexture();
+const gameScreenTex = createScreenTexture('fps');
+const laptopScreenTex = createScreenTexture('laptop');
+
+// --- 3D SAHNE, PMREM ÇEVRE YANSIMASI VE DİNAMİK GÜN/GECE IŞIĞI ---
+const canvas3d = document.getElementById('gameCanvas');
+const joyCanvas = document.getElementById('joystickCanvas');
+const joyCtx = joyCanvas.getContext('2d');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b132b);
+scene.fog = new THREE.FogExp2(0x0b132b, 0.010);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 190);
+const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+(function setupEnvironmentReflections() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x0f172a);
+  const panels = [
+    { pos: [0, 12, 0], rot: [Math.PI / 2, 0, 0], col: 0xe0f2fe, scale: [26, 26] },
+    { pos: [-14, 5, 0], rot: [0, Math.PI / 2, 0], col: 0x38bdf8, scale: [20, 9] },
+    { pos: [14, 5, 0], rot: [0, -Math.PI / 2, 0], col: 0xc084fc, scale: [20, 9] },
+    { pos: [0, 5, 14], rot: [0, Math.PI, 0], col: 0xfef3c7, scale: [20, 9] }
+  ];
+  panels.forEach(p => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(p.scale[0], p.scale[1]),
+      new THREE.MeshBasicMaterial({ color: p.col, side: THREE.DoubleSide })
+    );
+    m.position.set(...p.pos);
+    m.rotation.set(...p.rot);
+    envScene.add(m);
+  });
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  pmrem.dispose();
+})();
+
+const cameraModes = [
+  { offset: new THREE.Vector3(0, 15.2, 13.8), lookOffset: new THREE.Vector3(0, 0.4, -1.2) },
+  { offset: new THREE.Vector3(9.5, 16.8, 14.2), lookOffset: new THREE.Vector3(0, 0.4, -1.2) },
+  { offset: new THREE.Vector3(0, 26.0, 19.5), lookOffset: new THREE.Vector3(0, 0, -2.0) }
+];
+let currentCamMode = 0;
+
+const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1c1917, 0.65);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+sunLight.position.set(12, 26, 18);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 70;
+const dShadow = 25;
+sunLight.shadow.camera.left = -dShadow;
+sunLight.shadow.camera.right = dShadow;
+sunLight.shadow.camera.top = dShadow;
+sunLight.shadow.camera.bottom = -dShadow;
+sunLight.shadow.bias = -0.0004;
+scene.add(sunLight);
+
+const receptionLight = new THREE.PointLight(0xfde68a, 1.1, 16);
+receptionLight.position.set(2.0, 4.0, 9.2);
+scene.add(receptionLight);
+
+const gamingLightLeft = new THREE.PointLight(0x38bdf8, 1.25, 25);
+gamingLightLeft.position.set(-5.5, 4.2, 1.0);
+scene.add(gamingLightLeft);
+
+const gamingLightRight = new THREE.PointLight(0xc084fc, 1.25, 25);
+gamingLightRight.position.set(5.5, 4.2, -3.5);
+scene.add(gamingLightRight);
+
+const gamingLightBack = new THREE.PointLight(0x38bdf8, 1.15, 24);
+gamingLightBack.position.set(0, 4.2, -9.5);
+scene.add(gamingLightBack);
+
+function matPBR(color, roughness = 0.5, metalness = 0.15, map = null, emissive = 0x000000, emissiveIntensity = 0, bumpMap = null, bumpScale = 0.02) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness,
+    map,
+    emissive,
+    emissiveIntensity,
+    bumpMap,
+    bumpScale,
+    envMapIntensity: 1.25
+  });
+}
+
+// --- 3D KAFE MİMARİSİ & ZENGİN ÇEVRE DETAYLARI ---
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+const streetAsphalt = new THREE.Mesh(
+  new THREE.PlaneGeometry(115, 115),
+  matPBR(0x0f172a, 0.85, 0.08)
+);
+streetAsphalt.rotation.x = -Math.PI / 2;
+streetAsphalt.position.y = -0.06;
+streetAsphalt.receiveShadow = true;
+worldGroup.add(streetAsphalt);
+
+// Yol çizgileri
+for (let lx = -45; lx <= 45; lx += 8) {
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.25), matPBR(0xe2e8f0, 0.7, 0.05));
+  stripe.rotation.x = -Math.PI / 2;
+  stripe.position.set(lx, -0.04, 21.5);
+  worldGroup.add(stripe);
+}
+
+const sidewalk = new THREE.Mesh(
+  new THREE.BoxGeometry(34, 0.16, 6.4),
+  matPBR(0x475569, 0.82, 0.06)
+);
+sidewalk.position.set(0, -0.01, 15.2);
+sidewalk.receiveShadow = true;
+worldGroup.add(sidewalk);
+
+// Giriş Kırmızı/Neon Karşılama Halısı
+const entranceMat = new THREE.Mesh(
+  new THREE.BoxGeometry(3.2, 0.03, 1.8),
+  matPBR(0x0f172a, 0.6, 0.2, null, 0x38bdf8, 0.25)
+);
+entranceMat.position.set(0, 0.015, 11.4);
+worldGroup.add(entranceMat);
+
+[-11.5, 11.5].forEach(sx => {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 4.6, 12), matPBR(0x1e293b, 0.35, 0.8));
+  pole.position.set(sx, 2.3, 16.8);
+  pole.castShadow = true;
+  worldGroup.add(pole);
+
+  const lampHead = new THREE.Mesh(
+    new THREE.BoxGeometry(0.6, 0.18, 0.32),
+    matPBR(0xfef08a, 0.2, 0.2, null, 0xfde047, 1.1)
+  );
+  lampHead.position.set(sx, 4.6, 16.5);
+  worldGroup.add(lampHead);
+});
+
+[-8.5, 8.5].forEach(tx => {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 1.7, 10), matPBR(0x5c3a21, 0.85, 0.05));
+  trunk.position.set(tx, 0.85, 16.4);
+  trunk.castShadow = true;
+  worldGroup.add(trunk);
+
+  const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 1), matPBR(0x15803d, 0.8, 0.05));
+  foliage.position.set(tx, 2.35, 16.4);
+  foliage.castShadow = true;
+  worldGroup.add(foliage);
+});
+
+const initialFloorTex = getFloorTextures(state.customization.floor);
+const cafeFloorMat = matPBR(0xffffff, initialFloorTex.rough, initialFloorTex.metal, initialFloorTex.map, 0x000000, 0, initialFloorTex.bumpMap, 0.025);
+const cafeFloor = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.26, 25.4), cafeFloorMat);
+cafeFloor.position.set(0, -0.13, -0.2);
+cafeFloor.receiveShadow = true;
+worldGroup.add(cafeFloor);
+
+const initialWallTex = getWallTextures(state.customization.wall);
+const wallMat = matPBR(0xffffff, 0.72, 0.14, initialWallTex.map, 0x000000, 0, initialWallTex.bumpMap, 0.03);
+const trimMat = matPBR(0x090d16, 0.35, 0.7);
+
+const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.1, 25.8), wallMat);
+leftWall.position.set(-10.7, 1.55, -0.2);
+leftWall.castShadow = true;
+leftWall.receiveShadow = true;
+worldGroup.add(leftWall);
+
+const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.1, 25.8), wallMat);
+rightWall.position.set(10.7, 1.55, -0.2);
+rightWall.castShadow = true;
+rightWall.receiveShadow = true;
+worldGroup.add(rightWall);
+
+const backWall = new THREE.Mesh(new THREE.BoxGeometry(21.9, 3.2, 0.5), wallMat);
+backWall.position.set(0, 1.6, -12.9);
+backWall.castShadow = true;
+backWall.receiveShadow = true;
+worldGroup.add(backWall);
+
+// Süpürgelik LED Şeritleri
+const baseboardLedMat = matPBR(0x38bdf8, 0.2, 0.5, null, 0x38bdf8, 0.85);
+const leftBaseLed = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 25.2), baseboardLedMat);
+leftBaseLed.position.set(-10.42, 0.08, -0.2);
+worldGroup.add(leftBaseLed);
+const rightBaseLed = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 25.2), baseboardLedMat);
+rightBaseLed.position.set(10.42, 0.08, -0.2);
+worldGroup.add(rightBaseLed);
+
+const backLedMeshes = [baseboardLedMat];
+[-6.2, 0, 6.2].forEach((px, idx) => {
+  const glowCol = idx === 1 ? 0x10b981 : 0x38bdf8;
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.6, 0.14), matPBR(0x0f172a, 0.3, 0.5));
+  panel.position.set(px, 1.85, -12.6);
+  worldGroup.add(panel);
+
+  const ledMat = matPBR(glowCol, 0.2, 0.4, null, glowCol, 0.95);
+  const ledFrame = new THREE.Mesh(new THREE.BoxGeometry(4.1, 1.7, 0.06), ledMat);
+  ledFrame.position.set(px, 1.85, -12.64);
+  worldGroup.add(ledFrame);
+  backLedMeshes.push(ledMat);
+});
+
+[-8.8, -3.1, 3.1, 8.8].forEach((px, idx) => {
+  const poster = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.1, 1.55),
+    matPBR(0xffffff, 0.3, 0.1, createPosterTexture(idx))
+  );
+  poster.position.set(px, 1.9, -12.62);
+  worldGroup.add(poster);
+});
+
+// İçecek & Atıştırmalık Otomatı (Giriş Sol Köşe)
+const vendingGroup = new THREE.Group();
+vendingGroup.position.set(-9.6, 0, 8.8);
+vendingGroup.rotation.y = Math.PI / 2;
+const vendBody = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.15, 0.85), matPBR(0x0f172a, 0.3, 0.6));
+vendBody.position.y = 1.075;
+vendBody.castShadow = true;
+vendingGroup.add(vendBody);
+const vendGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.45), matPBR(0x38bdf8, 0.15, 0.2, null, 0x0284c7, 0.65));
+vendGlass.position.set(0, 1.2, 0.43);
+vendingGroup.add(vendGlass);
+scene.add(vendingGroup);
+
+// 3D Çöp Kutusu
+const trashBinGroup = new THREE.Group();
+trashBinGroup.position.set(-9.4, 0, 11.3);
+const binBody = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.38, 0.95, 14), matPBR(0x1e293b, 0.4, 0.5));
+binBody.position.y = 0.475;
+binBody.castShadow = true;
+trashBinGroup.add(binBody);
+const binRim = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.05, 10, 20), matPBR(0x10b981, 0.3, 0.4, null, 0x10b981, 0.5));
+binRim.rotation.x = Math.PI / 2;
+binRim.position.y = 0.95;
+trashBinGroup.add(binRim);
+scene.add(trashBinGroup);
+
+[[-9.7, 4.0], [9.7, 4.0], [-9.7, -5.0], [9.7, -5.0]].forEach(([bx, bz]) => {
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.45, 12), matPBR(0x1e293b, 0.5, 0.3));
+  pot.position.set(bx, 0.225, bz);
+  worldGroup.add(pot);
+  const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 1), matPBR(0x16a34a, 0.75, 0.05));
+  bush.position.set(bx, 0.68, bz);
+  bush.castShadow = true;
+  worldGroup.add(bush);
+});
+
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color: 0xbae6fd,
+  transparent: true,
+  opacity: 0.22,
+  roughness: 0.08,
+  metalness: 0.1
+});
+
+[-6.6, 6.6].forEach(wx => {
+  const frameBottom = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.48, 0.4), trimMat);
+  frameBottom.position.set(wx, 0.24, 12.4);
+  worldGroup.add(frameBottom);
+
+  const glassPane = new THREE.Mesh(new THREE.BoxGeometry(7.4, 2.35, 0.08), glassMat);
+  glassPane.position.set(wx, 1.65, 12.4);
+  worldGroup.add(glassPane);
+});
+
+const signBoardFrame = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.85, 0.38), trimMat);
+signBoardFrame.position.set(0, 3.65, 12.55);
+signBoardFrame.castShadow = true;
+worldGroup.add(signBoardFrame);
+
+const signFaceMat = matPBR(0xffffff, 0.2, 0.2, createCafeSignTexture(state.cafeName, '#38bdf8'), 0xffffff, 0.7);
+const signFaceMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 1.62), signFaceMat);
+signFaceMesh.position.set(0, 3.65, 12.76);
+worldGroup.add(signFaceMesh);
+
+const roomPartitions = {
+  esportsRoom: new THREE.Group(),
+  vipRoom: new THREE.Group(),
+  vrLab: new THREE.Group()
+};
+
+function buildRoomPartitions() {
+  const w1 = new THREE.Mesh(new THREE.BoxGeometry(9.8, 2.4, 0.3), matPBR(0x1e293b, 0.5, 0.4));
+  w1.position.set(-5.5, 1.2, 2.2);
+  w1.castShadow = true;
+  roomPartitions.esportsRoom.add(w1);
+  const s1 = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.14, 0.34), matPBR(0x38bdf8, 0.2, 0.5, null, 0x38bdf8, 0.85));
+  s1.position.set(-5.5, 1.95, 2.2);
+  roomPartitions.esportsRoom.add(s1);
+  scene.add(roomPartitions.esportsRoom);
+
+  const w2 = new THREE.Mesh(new THREE.BoxGeometry(9.8, 2.4, 0.3), matPBR(0x1e293b, 0.5, 0.4));
+  w2.position.set(5.5, 1.2, 2.2);
+  w2.castShadow = true;
+  roomPartitions.vipRoom.add(w2);
+  const s2 = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.14, 0.34), matPBR(0xa855f7, 0.2, 0.5, null, 0xa855f7, 0.85));
+  s2.position.set(5.5, 1.95, 2.2);
+  roomPartitions.vipRoom.add(s2);
+  scene.add(roomPartitions.vipRoom);
+
+  const w3 = new THREE.Mesh(new THREE.BoxGeometry(20.6, 2.4, 0.3), matPBR(0x1e293b, 0.5, 0.4));
+  w3.position.set(0, 1.2, -6.2);
+  w3.castShadow = true;
+  roomPartitions.vrLab.add(w3);
+  const s3 = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.14, 0.34), matPBR(0xf59e0b, 0.2, 0.5, null, 0xf59e0b, 0.85));
+  s3.position.set(0, 1.95, -6.2);
+  roomPartitions.vrLab.add(s3);
+  scene.add(roomPartitions.vrLab);
+}
+buildRoomPartitions();
+
+function applyCustomizationTo3D() {
+  const ft = getFloorTextures(state.customization.floor);
+  cafeFloorMat.map = ft.map;
+  cafeFloorMat.bumpMap = ft.bumpMap;
+  cafeFloorMat.roughness = ft.rough;
+  cafeFloorMat.metalness = ft.metal;
+  cafeFloorMat.needsUpdate = true;
+
+  const wt = getWallTextures(state.customization.wall);
+  wallMat.map = wt.map;
+  wallMat.bumpMap = wt.bumpMap;
+  wallMat.needsUpdate = true;
+
+  const lt = LIGHT_THEMES.find(x => x.id === state.customization.light) || LIGHT_THEMES[0];
+  gamingLightLeft.color.setHex(lt.left);
+  gamingLightRight.color.setHex(lt.right);
+  gamingLightBack.color.setHex(lt.left);
+  backLedMeshes.forEach((m, i) => {
+    const c = i % 2 === 0 ? lt.left : lt.right;
+    m.color.setHex(c);
+    m.emissive.setHex(c);
+  });
+
+  if (signFaceMat.map) signFaceMat.map.dispose();
+  signFaceMat.map = createCafeSignTexture(state.cafeName, lt.sign);
+  signFaceMat.needsUpdate = true;
+}
+applyCustomizationTo3D();
+
+const dustGeo = new THREE.BufferGeometry();
+const dustCoords = new Float32Array(200 * 3);
+for (let i = 0; i < 200; i++) {
+  dustCoords[i * 3] = (Math.random() - 0.5) * 19;
+  dustCoords[i * 3 + 1] = 0.5 + Math.random() * 3.5;
+  dustCoords[i * 3 + 2] = (Math.random() - 0.5) * 23;
+}
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustCoords, 3));
+const dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.06, transparent: true, opacity: 0.45 }));
+scene.add(dustPoints);
+
+// =========================================================================
+// PATRON RESEPSİYON MASASI & GERÇEKÇİ 3D YÖNETİM LAPTOPU
+// =========================================================================
+const deskPos = new THREE.Vector3(2.8, 0, 10.2);
+const receptionGroup = new THREE.Group();
+receptionGroup.position.copy(deskPos);
+scene.add(receptionGroup);
+
+const mainCounter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.96, 1.1), matPBR(0x1e293b, 0.35, 0.45));
+mainCounter.position.set(0, 0.48, 0);
+mainCounter.castShadow = true;
+mainCounter.receiveShadow = true;
+receptionGroup.add(mainCounter);
+
+const oakTop = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.08, 1.2), matPBR(0x92400e, 0.38, 0.1, initialFloorTex.map));
+oakTop.position.set(0, 0.98, 0);
+oakTop.castShadow = true;
+receptionGroup.add(oakTop);
+
+const counterLed = new THREE.Mesh(new THREE.BoxGeometry(2.84, 0.06, 1.14), matPBR(0x38bdf8, 0.2, 0.5, null, 0x38bdf8, 0.9));
+counterLed.position.set(0, 0.91, 0);
+receptionGroup.add(counterLed);
+
+const laptop3D = new THREE.Group();
+laptop3D.position.set(-0.2, 1.02, 0.05);
+laptop3D.rotation.y = Math.PI;
+receptionGroup.add(laptop3D);
+
+const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.035, 0.54), matPBR(0xcbd5e1, 0.25, 0.85));
+laptopBase.position.y = 0.018;
+laptopBase.castShadow = true;
+laptop3D.add(laptopBase);
+
+const laptopLidGroup = new THREE.Group();
+laptopLidGroup.position.set(0, 0.035, -0.26);
+laptopLidGroup.rotation.x = -0.28;
+laptop3D.add(laptopLidGroup);
+
+const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.50, 0.025), matPBR(0x94a3b8, 0.25, 0.85));
+lidBack.position.set(0, 0.25, 0);
+laptopLidGroup.add(lidBack);
+
+const lidScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.44), matPBR(0xffffff, 0.15, 0.1, laptopScreenTex, 0x38bdf8, 0.45));
+lidScreen.position.set(0, 0.25, 0.015);
+laptopLidGroup.add(lidScreen);
+
+const laptopZonePos = new THREE.Vector3(deskPos.x - 0.2, 0, deskPos.z - 1.35);
+const laptopRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.85, 1.08, 32),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+);
+laptopRing.rotation.x = -Math.PI / 2;
+laptopRing.position.set(laptopZonePos.x, 0.03, laptopZonePos.z);
+scene.add(laptopRing);
+
+// --- 3D İSTASYON MODELLERİ (RGB MOUSEPAD, KLAVYE, KULAKLIK STANDI DETAYLI) ---
+const animatedFans = [];
+
+function buildPCStationMesh(level) {
+  const g = new THREE.Group();
+  const isPro = level >= 6;
+  const isElite = level >= 15;
+
+  const deskMat = isElite ? matPBR(0x1c1917, 0.3, 0.45) : matPBR(0x27272a, 0.45, 0.3);
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 1.0), deskMat);
+  desk.position.y = 0.82;
+  desk.castShadow = true;
+  desk.receiveShadow = true;
+  g.add(desk);
+
+  [-0.82, 0.82].forEach(lx => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.82, 0.85), matPBR(0x09090b, 0.35, 0.75));
+    leg.position.set(lx, 0.41, 0);
+    leg.castShadow = true;
+    g.add(leg);
+  });
+
+  // RGB Mousepad & Klavye-Mouse
+  const padCol = isElite ? 0xf59e0b : isPro ? 0xc084fc : 0x38bdf8;
+  const mousepad = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.015, 0.36), matPBR(0x0f172a, 0.5, 0.2, null, padCol, 0.35));
+  mousepad.position.set(-0.15, 0.878, 0.22);
+  g.add(mousepad);
+
+  const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.16), matPBR(0x18181b, 0.4, 0.4, null, padCol, 0.45));
+  keyboard.position.set(-0.26, 0.892, 0.22);
+  g.add(keyboard);
+
+  const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.12), matPBR(0x18181b, 0.3, 0.5, null, padCol, 0.55));
+  mouse.position.set(0.16, 0.892, 0.22);
+  g.add(mouse);
+
+  if (level >= 2) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.04, 1.02), matPBR(padCol, 0.2, 0.5, null, padCol, 0.85));
+    strip.position.y = 0.78;
+    g.add(strip);
+  }
+
+  const monCount = level >= 12 ? 3 : level >= 5 ? 2 : 1;
+  for (let m = 0; m < monCount; m++) {
+    const mx = monCount === 3 ? (m - 1) * 0.54 : monCount === 2 ? (m === 0 ? -0.42 : 0.32) : -0.15;
+    const rotY = monCount === 3 ? (1 - m) * 0.26 : monCount === 2 ? (m === 0 ? 0.18 : -0.18) : 0;
+    const mon = new THREE.Group();
+    mon.position.set(mx, 1.22, -0.2);
+    mon.rotation.y = rotY;
+
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.05), matPBR(0x09090b, 0.3, 0.65));
+    bezel.castShadow = true;
+    mon.add(bezel);
+
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.38), matPBR(0xffffff, 0.15, 0.1, gameScreenTex, 0x38bdf8, 0.38));
+    screen.position.z = 0.028;
+    mon.add(screen);
+    g.add(mon);
+  }
+
+  const caseFrame = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.56, 0.54), matPBR(0x09090b, 0.3, 0.75));
+  caseFrame.position.set(0.72, 1.15, -0.1);
+  caseFrame.castShadow = true;
+  g.add(caseFrame);
+
+  const fanGlowCol = isElite ? 0xfbbf24 : isPro ? 0xc084fc : 0x38bdf8;
+  const fanRotor = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.09, 0.03, 6),
+    matPBR(fanGlowCol, 0.2, 0.4, null, fanGlowCol, 0.95)
+  );
+  fanRotor.rotation.x = Math.PI / 2;
+  fanRotor.position.set(0.72, 1.22, 0.18);
+  g.add(fanRotor);
+  animatedFans.push(fanRotor);
+
+  const chairAccent = isElite ? 0xf59e0b : isPro ? 0x6366f1 : 0x0ea5e9;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.12, 0.60), matPBR(0x18181b, 0.5, 0.15, null, 0, 0, leatherBump, 0.015));
+  seat.position.set(0, 0.48, 0.68);
+  seat.castShadow = true;
+  g.add(seat);
+
+  const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.88, 0.12), matPBR(0x18181b, 0.5, 0.15, null, 0, 0, leatherBump, 0.015));
+  backrest.position.set(0, 0.94, 0.94);
+  backrest.castShadow = true;
+  g.add(backrest);
+
+  const chairStripe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.84, 0.13), matPBR(chairAccent, 0.4, 0.25));
+  chairStripe.position.set(0, 0.94, 0.94);
+  g.add(chairStripe);
+
+  return g;
+}
+
+function buildArcadeMesh(level) {
+  const g = new THREE.Group();
+  const cabCol = level >= 10 ? 0xd97706 : 0xbe185d;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.0, 0.95), matPBR(cabCol, 0.4, 0.25));
+  body.position.y = 1.0;
+  body.castShadow = true;
+  g.add(body);
+
+  const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.58), matPBR(0xffffff, 0.15, 0.1, gameScreenTex, 0x22d3ee, 0.5));
+  crt.position.set(0, 1.38, 0.49);
+  crt.rotation.x = -0.2;
+  g.add(crt);
+
+  const marquee = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.25, 0.12), matPBR(0xfef08a, 0.2, 0.2, null, 0xfacc15, 0.9));
+  marquee.position.set(0, 1.88, 0.5);
+  g.add(marquee);
+  return g;
+}
+
+function buildPSStationMesh(level) {
+  const g = new THREE.Group();
+  const glow = level >= 10 ? 0xfbbf24 : 0x6366f1;
+  const mediaConsole = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 0.6), matPBR(0x0f172a, 0.35, 0.5));
+  mediaConsole.position.set(0, 0.25, -0.5);
+  mediaConsole.castShadow = true;
+  g.add(mediaConsole);
+
+  const oledScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.98), matPBR(0xffffff, 0.12, 0.1, gameScreenTex, glow, 0.45));
+  oledScreen.position.set(0, 1.15, -0.5);
+  g.add(oledScreen);
+
+  const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.45, 0.8), matPBR(0x1e293b, 0.55, 0.1, null, 0, 0, leatherBump, 0.02));
+  sofaSeat.position.set(0, 0.225, 0.72);
+  sofaSeat.castShadow = true;
+  g.add(sofaSeat);
+
+  const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.65, 0.2), matPBR(glow, 0.45, 0.2));
+  sofaBack.position.set(0, 0.6, 1.02);
+  sofaBack.castShadow = true;
+  g.add(sofaBack);
+  return g;
+}
+
+function buildVRStationMesh(level) {
+  const g = new THREE.Group();
+  const glow = level >= 10 ? 0xfbbf24 : 0xd946ef;
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.16, 0.14, 28), matPBR(0x18181b, 0.35, 0.6));
+  pad.position.y = 0.07;
+  pad.receiveShadow = true;
+  g.add(pad);
+
+  const neonRing = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.05, 12, 36), matPBR(glow, 0.2, 0.4, null, glow, 0.95));
+  neonRing.rotation.x = Math.PI / 2;
+  neonRing.position.y = 0.15;
+  g.add(neonRing);
+  return g;
+}
+
+// --- 32 OYUN İSTASYONU & 4 SALON ---
+const stations = [
+  { id: 'pc_1', type: 'PC', name: 'Standart PC #1', x: -7.6, z: 9.2, cashX: -5.6, cashZ: 9.2, rotY: Math.PI / 2, baseCost: 120, baseIncome: 24, baseXp: 14, duration: 4.5, reqLicense: null, reqRoom: 'main', reqLvl: 1 },
+  { id: 'pc_2', type: 'PC', name: 'Standart PC #2', x: -7.6, z: 6.4, cashX: -5.6, cashZ: 6.4, rotY: Math.PI / 2, baseCost: 220, baseIncome: 34, baseXp: 18, duration: 4.5, reqLicense: null, reqRoom: 'main', reqLvl: 1 },
+  { id: 'pc_3', type: 'PC', name: 'Standart PC #3', x: -7.6, z: 3.6, cashX: -5.6, cashZ: 3.6, rotY: Math.PI / 2, baseCost: 390, baseIncome: 48, baseXp: 24, duration: 4.4, reqLicense: 'games', reqRoom: 'main', reqLvl: 2 },
+  { id: 'pc_4', type: 'PC', name: 'Standart PC #4', x: -3.2, z: 7.8, cashX: -1.6, cashZ: 7.8, rotY: -Math.PI / 2, baseCost: 650, baseIncome: 68, baseXp: 30, duration: 4.4, reqLicense: 'games', reqRoom: 'main', reqLvl: 2 },
+  { id: 'pc_5', type: 'PC', name: 'Oyuncu PC #5', x: -3.2, z: 4.8, cashX: -1.6, cashZ: 4.8, rotY: -Math.PI / 2, baseCost: 1100, baseIncome: 95, baseXp: 38, duration: 4.3, reqLicense: 'snacks', reqRoom: 'main', reqLvl: 3 },
+  { id: 'arcade_1', type: 'ARCADE', name: 'Atari Kabini #1', x: 7.8, z: 8.6, cashX: 5.8, cashZ: 8.6, rotY: -Math.PI / 2, baseCost: 1650, baseIncome: 130, baseXp: 46, duration: 3.8, reqLicense: 'arcade', reqRoom: 'main', reqLvl: 3 },
+  { id: 'arcade_2', type: 'ARCADE', name: 'Atari Kabini #2', x: 7.8, z: 6.0, cashX: 5.8, cashZ: 6.0, rotY: -Math.PI / 2, baseCost: 2450, baseIncome: 175, baseXp: 55, duration: 3.8, reqLicense: 'arcade', reqRoom: 'main', reqLvl: 4 },
+  { id: 'arcade_3', type: 'ARCADE', name: 'Atari Kabini #3', x: 7.8, z: 3.4, cashX: 5.8, cashZ: 3.4, rotY: -Math.PI / 2, baseCost: 3600, baseIncome: 235, baseXp: 68, duration: 3.7, reqLicense: 'arcade', reqRoom: 'main', reqLvl: 4 },
+
+  { id: 'pc_6', type: 'PC', name: 'E-Spor Pro PC #6', x: -8.0, z: 0.6, cashX: -6.0, cashZ: 0.6, rotY: Math.PI / 2, baseCost: 4800, baseIncome: 310, baseXp: 82, duration: 4.1, reqLicense: 'fiber', reqRoom: 'esportsRoom', reqLvl: 4 },
+  { id: 'pc_7', type: 'PC', name: 'E-Spor Pro PC #7', x: -8.0, z: -2.0, cashX: -6.0, cashZ: -2.0, rotY: Math.PI / 2, baseCost: 6900, baseIncome: 410, baseXp: 98, duration: 4.1, reqLicense: 'fiber', reqRoom: 'esportsRoom', reqLvl: 5 },
+  { id: 'pc_8', type: 'PC', name: 'E-Spor Pro PC #8', x: -8.0, z: -4.6, cashX: -6.0, cashZ: -4.6, rotY: Math.PI / 2, baseCost: 9800, baseIncome: 540, baseXp: 118, duration: 4.0, reqLicense: 'night', reqRoom: 'esportsRoom', reqLvl: 5 },
+  { id: 'pc_9', type: 'PC', name: 'Turnuva PC #9', x: -3.2, z: 0.6, cashX: -1.4, cashZ: 0.6, rotY: -Math.PI / 2, baseCost: 14000, baseIncome: 720, baseXp: 142, duration: 4.0, reqLicense: 'night', reqRoom: 'esportsRoom', reqLvl: 6 },
+  { id: 'pc_10', type: 'PC', name: 'Turnuva PC #10', x: -3.2, z: -2.0, cashX: -1.4, cashZ: -2.0, rotY: -Math.PI / 2, baseCost: 20500, baseIncome: 960, baseXp: 170, duration: 3.9, reqLicense: 'esports', reqRoom: 'esportsRoom', reqLvl: 8 },
+  { id: 'pc_11', type: 'PC', name: 'Turnuva PC #11', x: -3.2, z: -4.6, cashX: -1.4, cashZ: -4.6, rotY: -Math.PI / 2, baseCost: 29500, baseIncome: 1280, baseXp: 205, duration: 3.9, reqLicense: 'esports', reqRoom: 'esportsRoom', reqLvl: 8 },
+  { id: 'pc_12', type: 'PC', name: 'Yayıncı Stüdyo PC #12', x: -5.6, z: -0.7, cashX: -5.6, cashZ: 1.0, rotY: 0, baseCost: 42000, baseIncome: 1720, baseXp: 245, duration: 3.8, reqLicense: 'streamer', reqRoom: 'esportsRoom', reqLvl: 10 },
+  { id: 'pc_13', type: 'PC', name: 'Yayıncı Stüdyo PC #13', x: -5.6, z: -3.5, cashX: -5.6, cashZ: -5.2, rotY: Math.PI, baseCost: 60000, baseIncome: 2300, baseXp: 295, duration: 3.8, reqLicense: 'streamer', reqRoom: 'esportsRoom', reqLvl: 10 },
+
+  { id: 'ps_1', type: 'PS', name: 'PS5 VIP Köşesi #1', x: 7.8, z: 0.4, cashX: 5.5, cashZ: 0.4, rotY: -Math.PI / 2, baseCost: 18500, baseIncome: 890, baseXp: 160, duration: 4.8, reqLicense: 'ps', reqRoom: 'vipRoom', reqLvl: 6 },
+  { id: 'ps_2', type: 'PS', name: 'PS5 VIP Köşesi #2', x: 7.8, z: -2.4, cashX: 5.5, cashZ: -2.4, rotY: -Math.PI / 2, baseCost: 27000, baseIncome: 1180, baseXp: 195, duration: 4.8, reqLicense: 'ps', reqRoom: 'vipRoom', reqLvl: 7 },
+  { id: 'ps_3', type: 'PS', name: 'PS5 VIP Köşesi #3', x: 7.8, z: -5.0, cashX: 5.5, cashZ: -5.0, rotY: -Math.PI / 2, baseCost: 39000, baseIncome: 1580, baseXp: 235, duration: 4.7, reqLicense: 'esports', reqRoom: 'vipRoom', reqLvl: 8 },
+  { id: 'ps_4', type: 'PS', name: 'PS5 Pro Lounge #4', x: 3.2, z: 0.4, cashX: 1.4, cashZ: 0.4, rotY: Math.PI / 2, baseCost: 56000, baseIncome: 2100, baseXp: 280, duration: 4.7, reqLicense: 'streamer', reqRoom: 'vipRoom', reqLvl: 10 },
+  { id: 'ps_5', type: 'PS', name: 'PS5 Pro Lounge #5', x: 3.2, z: -2.4, cashX: 1.4, cashZ: -2.4, rotY: Math.PI / 2, baseCost: 82000, baseIncome: 2850, baseXp: 340, duration: 4.6, reqLicense: 'streamer', reqRoom: 'vipRoom', reqLvl: 11 },
+  { id: 'arcade_4', type: 'ARCADE', name: 'Retro Deluxe #4', x: 3.2, z: -4.8, cashX: 1.4, cashZ: -4.8, rotY: Math.PI / 2, baseCost: 115000, baseIncome: 3750, baseXp: 400, duration: 3.6, reqLicense: 'streamer', reqRoom: 'vipRoom', reqLvl: 11 },
+  { id: 'arcade_5', type: 'ARCADE', name: 'Simülasyon Kabini #5', x: 5.5, z: -1.0, cashX: 5.5, cashZ: 0.9, rotY: 0, baseCost: 165000, baseIncome: 4950, baseXp: 480, duration: 3.6, reqLicense: 'simrig', reqRoom: 'vipRoom', reqLvl: 14 },
+  { id: 'arcade_6', type: 'ARCADE', name: 'Simülasyon Kabini #6', x: 5.5, z: -3.8, cashX: 5.5, cashZ: -5.4, rotY: Math.PI, baseCost: 235000, baseIncome: 6500, baseXp: 575, duration: 3.5, reqLicense: 'simrig', reqRoom: 'vipRoom', reqLvl: 14 },
+
+  { id: 'vr_1', type: 'VR', name: 'VR Arena #1', x: -8.0, z: -8.0, cashX: -5.8, cashZ: -8.0, rotY: Math.PI / 2, baseCost: 145000, baseIncome: 4500, baseXp: 450, duration: 5.0, reqLicense: 'vr', reqRoom: 'vrLab', reqLvl: 12 },
+  { id: 'vr_2', type: 'VR', name: 'VR Arena #2', x: -8.0, z: -11.0, cashX: -5.8, cashZ: -11.0, rotY: Math.PI / 2, baseCost: 220000, baseIncome: 6200, baseXp: 560, duration: 5.0, reqLicense: 'vr', reqRoom: 'vrLab', reqLvl: 13 },
+  { id: 'vr_3', type: 'VR', name: 'VR Omni Platform #3', x: -3.2, z: -9.5, cashX: -1.4, cashZ: -9.5, rotY: Math.PI / 2, baseCost: 340000, baseIncome: 8800, baseXp: 700, duration: 4.9, reqLicense: 'simrig', reqRoom: 'vrLab', reqLvl: 15 },
+  { id: 'vr_4', type: 'VR', name: 'VR Omni Platform #4', x: 3.2, z: -9.5, cashX: 1.4, cashZ: -9.5, rotY: -Math.PI / 2, baseCost: 520000, baseIncome: 12400, baseXp: 880, duration: 4.9, reqLicense: 'vipClub', reqRoom: 'vrLab', reqLvl: 16 },
+  { id: 'vr_5', type: 'VR', name: 'Kuantum VR Kapsülü #5', x: 8.0, z: -8.0, cashX: 5.8, cashZ: -8.0, rotY: -Math.PI / 2, baseCost: 820000, baseIncome: 17800, baseXp: 1120, duration: 4.8, reqLicense: 'cloudGpu', reqRoom: 'vrLab', reqLvl: 18 },
+  { id: 'pc_14', type: 'PC', name: 'AI Süper Bilgisayar #14', x: 8.0, z: -11.0, cashX: 5.8, cashZ: -11.0, rotY: -Math.PI / 2, baseCost: 1300000, baseIncome: 25500, baseXp: 1450, duration: 3.6, reqLicense: 'cloudGpu', reqRoom: 'vrLab', reqLvl: 19 },
+  { id: 'pc_15', type: 'PC', name: 'Kuantum İş İstasyonu #15', x: 0.0, z: -8.2, cashX: 0.0, cashZ: -6.8, rotY: 0, baseCost: 2200000, baseIncome: 38000, baseXp: 1900, duration: 3.5, reqLicense: 'franchise', reqRoom: 'vrLab', reqLvl: 21 },
+  { id: 'pc_16', type: 'PC', name: 'Metaverse Ana Sunucu #16', x: 0.0, z: -11.2, cashX: 0.0, cashZ: -9.8, rotY: 0, baseCost: 4500000, baseIncome: 65000, baseXp: 2600, duration: 3.4, reqLicense: 'metaverse', reqRoom: 'vrLab', reqLvl: 25 }
+];
+
+const roomDefs = [
+  { id: 'esportsRoom', name: '2. Salon: E-Spor Turnuva Arenası', desc: 'Sol bölme duvarını açarak 8 adet Pro & Yayıncı PC yuvasını aktif eder.', cost: 3800, reqLvl: 4 },
+  { id: 'vipRoom', name: '3. Salon: VIP Konsol & Simülasyon Salonu', desc: 'Sağ bölme duvarını açarak PS5 VIP ve Yarış Simülasyonu alanını açar.', cost: 14500, reqLvl: 6 },
+  { id: 'vrLab', name: '4. Salon: Gelecek Teknolojileri & VR Lab', desc: 'Arka ana bölme duvarını kaldırır; VR Arena ve Kuantum PC bölümlerini açar.', cost: 110000, reqLvl: 12 }
+];
+
+const worldLabelsContainer = document.getElementById('world-labels');
+
+const laptopLabelEl = document.createElement('div');
+laptopLabelEl.className = 'absolute -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-xl bg-slate-900/90 border border-sky-400/60 text-sky-200 text-[10px] font-bold whitespace-nowrap shadow-lg';
+laptopLabelEl.textContent = '💻 Yönetim Laptopu (KafeOS)';
+worldLabelsContainer.appendChild(laptopLabelEl);
+
+stations.forEach(st => {
+  st.level = state.stationLevels[st.id] ?? 0;
+  st.maxLevel = 25;
+  st.occupant = null;
+  st.playTimer = 0;
+  st.cashPile = 0;
+  st.wear = 0;
+
+  if (state.worldState && Array.isArray(state.worldState.stations)) {
+    const savedSt = state.worldState.stations.find(s => s.id === st.id);
+    if (savedSt) {
+      st.cashPile = savedSt.cashPile || 0;
+      st.wear = savedSt.wear || 0;
+    }
+  }
+
+  st.group = new THREE.Group();
+  st.group.position.set(st.x, 0, st.z);
+  st.group.rotation.y = st.rotY;
+  scene.add(st.group);
+
+  st.cashGroup = new THREE.Group();
+  st.cashGroup.position.set(st.cashX, 0.06, st.cashZ);
+  scene.add(st.cashGroup);
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'absolute -translate-x-1/2 -translate-y-full px-2.5 py-0.5 rounded-lg bg-emerald-600/95 border border-emerald-300 text-white text-[10px] font-extrabold whitespace-nowrap shadow-lg';
+  worldLabelsContainer.appendChild(labelEl);
+  st.labelEl = labelEl;
+});
+
+function rebuildStationVisual(st) {
+  while (st.group.children.length > 0) st.group.remove(st.group.children[0]);
+  if (st.level <= 0) return;
+  let mesh;
+  if (st.type === 'PC') mesh = buildPCStationMesh(st.level);
+  else if (st.type === 'ARCADE') mesh = buildArcadeMesh(st.level);
+  else if (st.type === 'PS') mesh = buildPSStationMesh(st.level);
+  else mesh = buildVRStationMesh(st.level);
+  st.group.add(mesh);
+}
+
+function rebuildCashPileVisual(st) {
+  while (st.cashGroup.children.length > 0) st.cashGroup.remove(st.cashGroup.children[0]);
+  if (st.cashPile <= 0) return;
+
+  const count = Math.min(12, Math.max(1, Math.ceil(st.cashPile / 45)));
+  const billMat = matPBR(0x10b981, 0.4, 0.1, null, 0x059669, 0.25);
+  const bandMat = matPBR(0xfef08a, 0.3, 0.2);
+
+  for (let i = 0; i < count; i++) {
+    const bundle = new THREE.Group();
+    const bill = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.09, 0.28), billMat);
+    bill.castShadow = true;
+    bundle.add(bill);
+
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.095, 0.29), bandMat);
+    bundle.add(band);
+
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    bundle.position.set((col - 0.5) * 0.32, row * 0.1, (row % 2) * 0.06);
+    bundle.rotation.y = (i * 0.28) % 0.6;
+    st.cashGroup.add(bundle);
+  }
+}
+
+stations.forEach(st => {
+  rebuildStationVisual(st);
+  rebuildCashPileVisual(st);
+});
+
+// =========================================================================
+// 3D ÇÖP SİSTEMİ
+// =========================================================================
+const trashItems = [];
+let trashIdCounter = 1;
+
+function spawnTrashAt(x, z, exact = false) {
+  if (trashItems.length >= 45) return;
+  const grp = new THREE.Group();
+  const tx = exact ? x : Math.max(-9.5, Math.min(9.5, x + (Math.random() - 0.5) * 0.9));
+  const tz = exact ? z : Math.max(-11.2, Math.min(11.2, z + (Math.random() - 0.5) * 0.9));
+  grp.position.set(tx, 0.06, tz);
+
+  const kind = Math.random();
+  if (kind < 0.45) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.22), matPBR(0xf97316, 0.75, 0.05));
+    box.rotation.set(0.15, Math.random() * 3, -0.1);
+    box.castShadow = true;
+    grp.add(box);
+  } else if (kind < 0.8) {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.22, 10), matPBR(0xe2e8f0, 0.4, 0.1));
+    cup.rotation.z = Math.PI / 2.3;
+    cup.rotation.y = Math.random() * 3;
+    cup.position.y = 0.05;
+    cup.castShadow = true;
+    grp.add(cup);
+  } else {
+    const crumple = new THREE.Mesh(new THREE.DodecahedronGeometry(0.13, 0), matPBR(0xf8fafc, 0.85, 0.02));
+    crumple.position.y = 0.06;
+    crumple.castShadow = true;
+    grp.add(crumple);
+  }
+
+  scene.add(grp);
+  trashItems.push({ id: trashIdCounter++, x: tx, z: tz, mesh: grp });
+}
+
+if (state.worldState && Array.isArray(state.worldState.trash)) {
+  state.worldState.trash.forEach(t => spawnTrashAt(t.x, t.z, true));
+}
+
+function removeTrashByIndex(idx, showMsg = false) {
+  const item = trashItems[idx];
+  if (!item) return;
+  scene.remove(item.mesh);
+  trashItems.splice(idx, 1);
+  sfx.trash();
+  spawn3DParticleBurst(new THREE.Vector3(item.x, 0.2, item.z), 0x38bdf8, 4);
+  if (showMsg) addXp(3, new THREE.Vector3(item.x, 0.3, item.z));
+}
+
+function getHygienePercent() {
+  const penalty = Math.min(75, trashItems.length * 2.5);
+  const techBonus = state.staff.technician.hired ? 5 : 0;
+  return Math.max(25, Math.min(100, Math.round(100 - penalty + techBonus)));
+}
+
+// --- EKLEMLİ 3D İNSAN KARAKTERLERİ ---
+function createHumanCharacter(shirtColor, pantsColor, hairColor, isBoss = false) {
+  const grp = new THREE.Group();
+  const legMat = matPBR(pantsColor, 0.7, 0.05, null, 0, 0, leatherBump, 0.015);
+
+  const leftLegPivot = new THREE.Group();
+  leftLegPivot.position.set(-0.15, 0.58, 0);
+  const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.56, 0.22), legMat);
+  leftLeg.position.y = -0.28;
+  leftLeg.castShadow = true;
+  leftLegPivot.add(leftLeg);
+  grp.add(leftLegPivot);
+
+  const rightLegPivot = new THREE.Group();
+  rightLegPivot.position.set(0.15, 0.58, 0);
+  const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.56, 0.22), legMat);
+  rightLeg.position.y = -0.28;
+  rightLeg.castShadow = true;
+  rightLegPivot.add(rightLeg);
+  grp.add(rightLegPivot);
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.32), matPBR(shirtColor, 0.6, 0.08, null, 0, 0, leatherBump, 0.012));
+  torso.position.y = 0.92;
+  torso.castShadow = true;
+  grp.add(torso);
+
+  const armMat = matPBR(shirtColor, 0.6, 0.08);
+  const leftArmPivot = new THREE.Group();
+  leftArmPivot.position.set(-0.36, 1.22, 0);
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.54, 0.18), armMat);
+  leftArm.position.y = -0.24;
+  leftArm.castShadow = true;
+  leftArmPivot.add(leftArm);
+  grp.add(leftArmPivot);
+
+  const rightArmPivot = new THREE.Group();
+  rightArmPivot.position.set(0.36, 1.22, 0);
+  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.54, 0.18), armMat);
+  rightArm.position.y = -0.24;
+  rightArm.castShadow = true;
+  rightArmPivot.add(rightArm);
+  grp.add(rightArmPivot);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), matPBR(0xf3c69f, 0.65, 0.02));
+  head.position.y = 1.50;
+  head.castShadow = true;
+  grp.add(head);
+
+  const hair = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.18, 0.47), matPBR(hairColor, 0.8, 0.05));
+  hair.position.set(0, 1.66, -0.02);
+  grp.add(hair);
+
+  const eyeMat = matPBR(0x0f172a);
+  [-0.11, 0.11].forEach(ex => {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.04), eyeMat);
+    eye.position.set(ex, 1.51, 0.22);
+    grp.add(eye);
+  });
+
+  let backCashGroup = null;
+  if (isBoss) {
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.04), matPBR(0x0284c7, 0.4, 0.3));
+    tie.position.set(0, 0.98, 0.17);
+    grp.add(tie);
+
+    backCashGroup = new THREE.Group();
+    backCashGroup.position.set(0, 0.72, -0.28);
+    grp.add(backCashGroup);
+  }
+
+  scene.add(grp);
+  return { grp, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot, backCashGroup };
+}
+
+const bossChar = createHumanCharacter(0xf8fafc, 0x0f172a, 0x1e293b, true);
+const playerState = {
+  pos: new THREE.Vector3(0.4, 0, 8.6),
+  baseSpeed: 6.8,
+  walkTime: 0,
+  lastDisplayedBills: -1,
+  nearLaptop: false,
+  laptopAutoOpenedThisVisit: false
+};
+bossChar.grp.position.copy(playerState.pos);
+
+function updateBossBackCashVisual() {
+  const billCount = state.cash <= 0 ? 0 : Math.min(18, Math.max(1, Math.ceil(state.cash / 50)));
+  if (billCount === playerState.lastDisplayedBills) return;
+  playerState.lastDisplayedBills = billCount;
+
+  const bcg = bossChar.backCashGroup;
+  while (bcg.children.length > 0) bcg.remove(bcg.children[0]);
+
+  const billMat = matPBR(0x10b981, 0.35, 0.1, null, 0x059669, 0.25);
+  for (let i = 0; i < billCount; i++) {
+    const bill = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.26), billMat);
+    bill.position.set(0, i * 0.09, 0);
+    bcg.add(bill);
+  }
+}
+
+// =========================================================================
+// GÜN SİSTEMİ, GÜN SONU KAR/ZARAR & ANLIK ETKİNLİKLER
+// =========================================================================
+const DAY_DURATION = 150; // 150 sn = 09:00'dan 24:00'a 1 tam oyun günü
+let isEndOfDayModalOpen = false;
+let activeEvent = null; // { title, multCash, multRate, timer }
+let eventCheckTimer = 35;
+
+function getEstimatedDailyBills() {
+  const activeCount = stations.filter(s => s.level > 0).length;
+  const openRooms = Object.values(state.rooms).filter(Boolean).length;
+  return 45 + activeCount * 22 + (openRooms - 1) * 85;
+}
+
+function getEstimatedDailyWages() {
+  let total = 0;
+  Object.values(state.staff).forEach(s => {
+    if (s.hired) total += Math.round(s.wagePerMin * 2.2 * (1 + (s.level - 1) * 0.18));
+  });
+  return total;
+}
+
+function updateDayAndEvents(dt) {
+  if (isEndOfDayModalOpen) return;
+
+  // Etkinlik zamanlayıcı
+  if (activeEvent) {
+    activeEvent.timer -= dt;
+    if (activeEvent.timer <= 0) {
+      activeEvent = null;
+      document.getElementById('event-banner').classList.add('hidden');
+    } else {
+      const eb = document.getElementById('event-banner');
+      eb.classList.remove('hidden');
+      eb.textContent = `${activeEvent.title} (${Math.ceil(activeEvent.timer)}sn)`;
+    }
+  } else {
+    eventCheckTimer -= dt;
+    if (eventCheckTimer <= 0) {
+      eventCheckTimer = 48;
+      if (Math.random() < 0.65) {
+        const events = [
+          { title: '🔥 Okul Çıkışı Akını! Müşteri Hızı +%45', multCash: 1.15, multRate: 1.45, timer: 25 },
+          { title: '🏆 E-Spor Antrenman Saati! Gelirler +%35', multCash: 1.35, multRate: 1.15, timer: 25 },
+          { title: '⚡ Sosyal Medya Viral Oldu! Nakit & Akış +%30', multCash: 1.30, multRate: 1.30, timer: 22 }
+        ];
+        activeEvent = events[Math.floor(Math.random() * events.length)];
+        showToast(activeEvent.title, 'bg-amber-600/95 border-amber-300');
+      }
+    }
+  }
+
+  // Gün içi saat ilerlemesi (09:00 -> 24:00)
+  state.dayTime += dt;
+  const progress = Math.min(1, state.dayTime / DAY_DURATION);
+  const totalMinutes = Math.floor(9 * 60 + progress * 15 * 60);
+  const hh = String(Math.floor(totalMinutes / 60) % 24).padStart(2, '0');
+  const mm = String(Math.floor((totalMinutes % 60) / 10) * 10).padStart(2, '0');
+
+  const isNight = totalMinutes >= 19 * 60;
+  document.getElementById('hud-day-icon').textContent = isNight ? '🌙' : totalMinutes >= 16 * 60 ? '🌇' : '☀️';
+  document.getElementById('hud-day-clock').textContent = `G${state.day} ${hh}:${mm}`;
+
+  // Atmosferik gün batımı / gece ışık geçişi
+  if (isNight) {
+    scene.background.setHex(0x050811);
+    scene.fog.color.setHex(0x050811);
+    sunLight.intensity = 0.42;
+    hemiLight.intensity = 0.45;
+  } else if (totalMinutes >= 16 * 60) {
+    scene.background.setHex(0x131126);
+    scene.fog.color.setHex(0x131126);
+    sunLight.intensity = 0.78;
+    hemiLight.intensity = 0.58;
+  } else {
+    scene.background.setHex(0x0b152c);
+    scene.fog.color.setHex(0x0b152c);
+    sunLight.intensity = 1.05;
+    hemiLight.intensity = 0.68;
+  }
+
+  if (state.dayTime >= DAY_DURATION) {
+    triggerEndOfDay();
+  }
+}
+
+function triggerEndOfDay() {
+  isEndOfDayModalOpen = true;
+  closeLaptopOS();
+  joystick.active = false;
+  mouseDown = false;
+  joystick.dx = 0;
+  joystick.dy = 0;
+
+  const rev = Math.round(state.dailyStats.revenue);
+  const bills = getEstimatedDailyBills();
+  const wages = getEstimatedDailyWages();
+  const loanExp = Math.round(state.dailyStats.loanInterest);
+  const totalExpense = bills + wages + loanExp;
+  const netProfit = rev - totalExpense;
+
+  // Fatura ve maaşları banka kartından düş (yetmezse eldeki nakitten tamamla)
+  let remainingCost = bills + wages;
+  if (state.bank >= remainingCost) {
+    state.bank -= remainingCost;
+  } else {
+    const diff = remainingCost - state.bank;
+    state.bank = 0;
+    state.cash = Math.max(0, state.cash - diff);
+  }
+
+  if (bills > 0) addTransaction(`${state.day}. Gün Elektrik/İnternet`, `-${formatMoney(bills)}`, 'out');
+  if (wages > 0) addTransaction(`${state.day}. Gün Ekip Maaşları`, `-${formatMoney(wages)}`, 'out');
+
+  // Faiz borca eklendiği için, gün sonunda ödenen kısmı bakiyeden tahsil et
+  // ve borçtan düş. Ödenemeyen tutar borçta kalır.
+  const loanPayment = Math.min(state.loan.remainingDebt, loanExp);
+  if (loanPayment > 0) {
+    const fromBank = Math.min(state.bank, loanPayment);
+    state.bank -= fromBank;
+    const fromCash = Math.min(state.cash, loanPayment - fromBank);
+    state.cash -= fromCash;
+    const paid = fromBank + fromCash;
+    state.loan.remainingDebt = Math.max(0, state.loan.remainingDebt - paid);
+    if (state.loan.remainingDebt === 0) state.loan.active = false;
+    if (paid > 0) addTransaction(`${state.day}. Gün Kredi Faizi`, `-${formatMoney(paid)}`, 'out');
+  }
+
+  state.dayHistory.unshift({
+    day: state.day,
+    rev,
+    expense: totalExpense,
+    net: netProfit,
+    customers: state.dailyStats.customersServed
+  });
+  if (state.dayHistory.length > 10) state.dayHistory.pop();
+
+  document.getElementById('eod-title').textContent = `${state.day}. Gün Sonu Raporu`;
+  const badge = document.getElementById('eod-badge');
+  if (netProfit >= 0) {
+    badge.textContent = 'KÂRLI GÜN 📈';
+    badge.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+  } else {
+    badge.textContent = 'ZARAR EDİLDİ 📉';
+    badge.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/40';
+  }
+
+  document.getElementById('eod-rev').textContent = `+${formatMoney(rev)}`;
+  document.getElementById('eod-bills').textContent = `-${formatMoney(bills)}`;
+  document.getElementById('eod-wages').textContent = `-${formatMoney(wages)}`;
+  document.getElementById('eod-loan-exp').textContent = `-${formatMoney(loanExp)}`;
+
+  const netEl = document.getElementById('eod-net');
+  netEl.textContent = `${netProfit >= 0 ? '+' : '-'}${formatMoney(Math.abs(netProfit))}`;
+  netEl.className = `text-xl font-extrabold font-mono ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+  document.getElementById('eod-cust').textContent = state.dailyStats.customersServed;
+  document.getElementById('eod-hyg').textContent = `%${getHygienePercent()}`;
+
+  document.getElementById('eod-modal').classList.remove('hidden');
+  sfx.levelUp();
+  saveGame();
+}
+
+document.getElementById('btn-next-day').addEventListener('click', () => {
+  state.day += 1;
+  state.dayTime = 0;
+  state.dailyStats = { revenue: 0, wagesPaid: 0, loanInterest: 0, customersServed: 0 };
+  isEndOfDayModalOpen = false;
+  document.getElementById('eod-modal').classList.add('hidden');
+  saveGame();
+  updateHUD();
+  showToast(`☀️ ${state.day}. Gün başladı! İyi kazançlar patron!`, 'bg-sky-600/95 border-sky-300');
+});
+
+// =========================================================================
+// ÇALIŞAN SİMÜLASYONU
+// =========================================================================
+const staffActors = {};
+
+function getStaffUpgradeCost(key) {
+  const s = state.staff[key];
+  return Math.round(s.hireCost * Math.pow(1.65, s.level));
+}
+
+function getStaffSpeed(key) {
+  const s = state.staff[key];
+  return 4.6 + (s.level - 1) * 0.55;
+}
+
+function syncStaffVisuals() {
+  Object.keys(state.staff).forEach(key => {
+    const info = state.staff[key];
+    if (info.hired && !staffActors[key]) {
+      const charObj = createHumanCharacter(info.shirt, 0x1e293b, 0x18181b, false);
+      charObj.grp.position.set(key === 'collector' ? 1.5 : -1.5, 0, 9.5);
+      staffActors[key] = { key, charObj, walkTime: 0, carriedCash: 0 };
+    } else if (!info.hired && staffActors[key]) {
+      scene.remove(staffActors[key].charObj.grp);
+      delete staffActors[key];
+    }
+  });
+}
+syncStaffVisuals();
+
+function animateCharWalk(actorObj, dx, dz, speed, dt) {
+  const grp = actorObj.charObj.grp;
+  const dist = Math.hypot(dx, dz);
+  if (dist > 0.18) {
+    grp.position.x += (dx / dist) * speed * dt;
+    grp.position.z += (dz / dist) * speed * dt;
+    grp.rotation.y = Math.atan2(dx, dz);
+    actorObj.walkTime += dt * 12;
+    actorObj.charObj.leftLegPivot.rotation.x = Math.sin(actorObj.walkTime) * 0.55;
+    actorObj.charObj.rightLegPivot.rotation.x = -Math.sin(actorObj.walkTime) * 0.55;
+    actorObj.charObj.leftArmPivot.rotation.x = -Math.sin(actorObj.walkTime) * 0.45;
+    actorObj.charObj.rightArmPivot.rotation.x = Math.sin(actorObj.walkTime) * 0.45;
+    grp.position.y = Math.abs(Math.sin(actorObj.walkTime)) * 0.05;
+  } else {
+    actorObj.charObj.leftLegPivot.rotation.x = 0;
+    actorObj.charObj.rightLegPivot.rotation.x = 0;
+    actorObj.charObj.leftArmPivot.rotation.x = 0;
+    actorObj.charObj.rightArmPivot.rotation.x = 0;
+    grp.position.y = 0;
+  }
+  return dist;
+}
+
+function updateStaff(dt) {
+  if (isEndOfDayModalOpen) return;
+
+  if (state.staff.collector.hired && staffActors.collector) {
+    const act = staffActors.collector;
+    const speed = getStaffSpeed('collector');
+    const grp = act.charObj.grp;
+
+    if (act.carriedCash > 0) {
+      const dist = animateCharWalk(act, playerState.pos.x - grp.position.x, playerState.pos.z - grp.position.z, speed, dt);
+      if (dist < 1.25) {
+        state.cash += act.carriedCash;
+        spawn3DParticleBurst(playerState.pos, 0x10b981, 8);
+        act.carriedCash = 0;
+        sfx.cash();
+        saveGame();
+      }
+    } else {
+      const pileStation = stations.find(s => s.cashPile > 0);
+      if (pileStation) {
+        const dist = animateCharWalk(act, pileStation.cashX - grp.position.x, pileStation.cashZ - grp.position.z, speed, dt);
+        if (dist < 0.85) {
+          act.carriedCash = pileStation.cashPile;
+          pileStation.cashPile = 0;
+          rebuildCashPileVisual(pileStation);
+        }
+      } else {
+        animateCharWalk(act, 1.2 - grp.position.x, 9.2 - grp.position.z, speed * 0.7, dt);
+      }
+    }
+  }
+
+  if (state.staff.janitor.hired && staffActors.janitor) {
+    const act = staffActors.janitor;
+    const speed = getStaffSpeed('janitor');
+    const grp = act.charObj.grp;
+
+    if (trashItems.length > 0) {
+      const target = trashItems[0];
+      const dist = animateCharWalk(act, target.x - grp.position.x, target.z - grp.position.z, speed, dt);
+      if (dist < 0.75) {
+        const idx = trashItems.findIndex(t => t.id === target.id);
+        if (idx !== -1) removeTrashByIndex(idx, false);
+      }
+    } else {
+      animateCharWalk(act, -7.8 - grp.position.x, 10.5 - grp.position.z, speed * 0.7, dt);
+    }
+  }
+
+  if (state.staff.technician.hired && staffActors.technician) {
+    const act = staffActors.technician;
+    const speed = getStaffSpeed('technician');
+    const grp = act.charObj.grp;
+    const wornStation = stations.find(s => s.level > 0 && s.wear > 15);
+    if (wornStation) {
+      const dist = animateCharWalk(act, wornStation.x - grp.position.x, wornStation.z - grp.position.z, speed, dt);
+      if (dist < 1.2) {
+        wornStation.wear = 0;
+        spawn3DParticleBurst(wornStation.group.position, 0xfbbf24, 5);
+      }
+    } else {
+      animateCharWalk(act, -4.5 - grp.position.x, 2.0 - grp.position.z, speed * 0.65, dt);
+    }
+  }
+
+  if (state.staff.barista.hired && staffActors.barista) {
+    const act = staffActors.barista;
+    const speed = getStaffSpeed('barista');
+    const grp = act.charObj.grp;
+    const activeCust = customers.find(c => c.state === 'PLAYING');
+    if (activeCust) {
+      animateCharWalk(act, activeCust.charObj.grp.position.x - grp.position.x, activeCust.charObj.grp.position.z - grp.position.z, speed, dt);
+    } else {
+      animateCharWalk(act, 0.5 - grp.position.x, 5.5 - grp.position.z, speed * 0.6, dt);
+    }
+  }
+
+  if (state.staff.host.hired && staffActors.host) {
+    const act = staffActors.host;
+    const speed = getStaffSpeed('host');
+    const grp = act.charObj.grp;
+    animateCharWalk(act, -1.8 - grp.position.x, 11.4 - grp.position.z, speed * 0.7, dt);
+  }
+}
+
+// =========================================================================
+// KREDİ VADE / FAİZ SİSTEMİ
+// =========================================================================
+function updateLoanSystem(dt) {
+  if (isEndOfDayModalOpen) return;
+  if (!state.loan.active || state.loan.remainingDebt <= 0) {
+    state.loan.active = false;
+    state.loan.remainingDebt = 0;
+    return;
+  }
+
+  state.loan.interestTimer -= dt;
+  if (state.loan.interestTimer <= 0) {
+    state.loan.interestTimer = 40;
+    const penalty = Math.max(15, Math.round(state.loan.remainingDebt * 0.05));
+    state.loan.remainingDebt += penalty;
+    state.dailyStats.loanInterest += penalty;
+    showToast(`🏦 Kredi dönem faizi işledi (+${formatMoney(penalty)})`, 'bg-amber-700/95 border-amber-300');
+    saveGame();
+  }
+}
+
+// =========================================================================
+// HESAPLAMALAR
+// =========================================================================
+function formatMoney(val) {
+  if (val >= 1000000000) return (val / 1000000000).toFixed(2) + 'Mr ₺';
+  if (val >= 1000000) return (val / 1000000).toFixed(2) + 'M ₺';
+  if (val >= 10000) return (val / 1000).toFixed(1) + 'K ₺';
+  return Math.floor(val).toLocaleString('tr-TR') + ' ₺';
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
+function isLicenseUnlocked(licId) {
+  if (!licId) return true;
+  const lic = state.licenses.find(l => l.id === licId);
+  return lic ? lic.unlocked : false;
+}
+
+function getLicenseName(licId) {
+  const lic = state.licenses.find(l => l.id === licId);
+  return lic ? lic.name : '';
+}
+
+function getBuffMultiplier(buffId) {
+  const b = state.buffs.find(x => x.id === buffId);
+  return b ? 1 + (b.level * b.bonusPerLevel) / 100 : 1;
+}
+
+function getBuffCost(buff) {
+  return buff.baseICost + buff.level * buff.costStep;
+}
+
+function getNameChangeCost() {
+  return Math.round(500 * Math.pow(1.6, state.nameChanges));
+}
+
+function getStationUpgradeCost(st) {
+  const discount = Math.max(0.5, 1 - (getBuffMultiplier('discount') - 1));
+  return Math.round(st.baseCost * Math.pow(1.68, st.level) * discount);
+}
+
+function getStationRequiredLevel(st) {
+  return st.reqLvl + Math.floor(st.level * 0.75);
+}
+
+function getStationIncome(st) {
+  const lvlMult = 1 + (st.level - 1) * 0.38;
+  let licBonus = 1.0;
+  if (st.type === 'PC' && isLicenseUnlocked('games')) licBonus *= 1.25;
+  if (isLicenseUnlocked('snacks')) licBonus *= 1.18;
+  if (isLicenseUnlocked('fiber')) licBonus *= 1.22;
+  if (isLicenseUnlocked('night')) licBonus *= 1.25;
+  if ((st.type === 'PC' || st.type === 'PS') && isLicenseUnlocked('esports')) licBonus *= 1.30;
+  if (isLicenseUnlocked('streamer')) licBonus *= 1.30;
+  if (isLicenseUnlocked('simrig')) licBonus *= 1.35;
+  if (isLicenseUnlocked('vipClub')) licBonus *= 1.40;
+  if (isLicenseUnlocked('cloudGpu')) licBonus *= 1.45;
+  if (isLicenseUnlocked('franchise')) licBonus *= 1.50;
+  if (isLicenseUnlocked('metaverse')) licBonus *= 1.65;
+
+  let typeMastery = 1.0;
+  if (st.type === 'PC') typeMastery = getBuffMultiplier('pcMastery');
+  else if (st.type === 'ARCADE') typeMastery = getBuffMultiplier('arcadeMastery');
+  else if (st.type === 'PS') typeMastery = getBuffMultiplier('psMastery');
+  else if (st.type === 'VR') typeMastery = getBuffMultiplier('vrMastery');
+
+  const hygieneMult = 0.65 + (getHygienePercent() / 100) * 0.45;
+  const techMult = state.staff.technician.hired ? 1 + state.staff.technician.level * 0.08 : 1;
+  const baristaMult = state.staff.barista.hired ? 1 + state.staff.barista.level * 0.10 : 1;
+  const wearPenalty = st.wear > 60 ? 0.75 : 1;
+  const eventMult = activeEvent ? activeEvent.multCash : 1;
+
+  const globalBuffs = getBuffMultiplier('cashMult') * getBuffMultiplier('vipTip') * getBuffMultiplier('drinkSales') * getBuffMultiplier('adCampaign');
+  return Math.round(st.baseIncome * lvlMult * licBonus * typeMastery * globalBuffs * hygieneMult * techMult * baristaMult * wearPenalty * eventMult);
+}
+
+function getStationXp(st) {
+  const lvlMult = 1 + (st.level - 1) * 0.28;
+  let licXp = 1.0;
+  if (isLicenseUnlocked('night')) licXp *= 1.15;
+  if (isLicenseUnlocked('metaverse')) licXp *= 1.65;
+  return Math.max(4, Math.round(st.baseXp * lvlMult * licXp * getBuffMultiplier('xpMult')));
+}
+
+function addXp(amount, worldPos = null) {
+  state.xp += amount;
+  if (worldPos) spawn3DParticleBurst(worldPos, 0xfbbf24, 5);
+  while (state.xp >= state.xpNext) {
+    state.xp -= state.xpNext;
+    state.level += 1;
+    state.xpNext = Math.round(250 * Math.pow(1.58, state.level - 1));
+    const iReward = state.level % 4 === 0 ? 2 : 1;
+    state.iToken += iReward;
+
+    sfx.levelUp();
+    spawn3DParticleBurst(playerState.pos, 0xd946ef, 20);
+    showToast(`🎉 Seviye ${state.level}! +${iReward} İ Maddesi Kazandın!`, 'bg-amber-600/95 border-amber-300');
+  }
+  saveGame();
+}
+
+// --- 3D PARTİKÜLLER & TOAST ---
+const particles3D = [];
+const particleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+
+function spawn3DParticleBurst(pos, colorHex, count = 10) {
+  const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+  for (let i = 0; i < count; i++) {
+    const mesh = new THREE.Mesh(particleGeo, mat);
+    mesh.position.set(pos.x, pos.y + 0.65, pos.z);
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1.6 + Math.random() * 3.0;
+    scene.add(mesh);
+    particles3D.push({
+      mesh,
+      vx: Math.cos(angle) * speed,
+      vy: 3.4 + Math.random() * 3.2,
+      vz: Math.sin(angle) * speed,
+      life: 0.65
+    });
+  }
+}
+
+function updateParticles3D(dt) {
+  for (let i = particles3D.length - 1; i >= 0; i--) {
+    const p = particles3D[i];
+    p.vy -= 13 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += p.vz * dt;
+    p.mesh.rotation.x += 6 * dt;
+    p.mesh.rotation.y += 6 * dt;
+    p.life -= dt;
+    p.mesh.scale.setScalar(Math.max(0.01, p.life / 0.65));
+    if (p.life <= 0) {
+      scene.remove(p.mesh);
+      particles3D.splice(i, 1);
+    }
+  }
+}
+
+function showToast(msg, colorClass = 'bg-slate-800/95 border-slate-600') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `${colorClass} border text-white text-xs font-bold px-3.5 py-2 rounded-2xl shadow-xl transition-all duration-300 text-center`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-8px)';
+    setTimeout(() => el.remove(), 300);
+  }, 2400);
+}
+
+// --- KONTROLLER & KLAVYE FOCUS SIFIRLAMA ---
+const joystick = { active: false, touchId: null, startX: 0, startY: 0, currX: 0, currY: 0, dx: 0, dy: 0, maxRadius: 50 };
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+window.addEventListener('blur', () => {
+  Object.keys(keys).forEach(k => { keys[k] = false; });
+});
+
+function getLocalCoords(clientX, clientY) {
+  const rect = canvas3d.getBoundingClientRect();
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+canvas3d.addEventListener('touchstart', e => {
+  sfx.init();
+  if (joystick.active) return;
+  const t = e.changedTouches[0];
+  const pos = getLocalCoords(t.clientX, t.clientY);
+  joystick.active = true;
+  joystick.touchId = t.identifier;
+  joystick.startX = pos.x;
+  joystick.startY = pos.y;
+  joystick.currX = pos.x;
+  joystick.currY = pos.y;
+  joystick.dx = 0;
+  joystick.dy = 0;
+}, { passive: false });
+
+canvas3d.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!joystick.active) return;
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === joystick.touchId) {
+      const pos = getLocalCoords(t.clientX, t.clientY);
+      updateJoystick(pos.x, pos.y);
+      break;
+    }
+  }
+}, { passive: false });
+
+function endTouch(e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    if (e.changedTouches[i].identifier === joystick.touchId) {
+      joystick.active = false;
+      joystick.touchId = null;
+      joystick.dx = 0;
+      joystick.dy = 0;
+    }
+  }
+}
+canvas3d.addEventListener('touchend', endTouch);
+canvas3d.addEventListener('touchcancel', endTouch);
+
+let mouseDown = false;
+canvas3d.addEventListener('mousedown', e => {
+  sfx.init();
+  mouseDown = true;
+  const pos = getLocalCoords(e.clientX, e.clientY);
+  joystick.active = true;
+  joystick.startX = pos.x;
+  joystick.startY = pos.y;
+  joystick.currX = pos.x;
+  joystick.currY = pos.y;
+  joystick.dx = 0;
+  joystick.dy = 0;
+});
+window.addEventListener('mousemove', e => {
+  if (!mouseDown || !joystick.active) return;
+  const pos = getLocalCoords(e.clientX, e.clientY);
+  updateJoystick(pos.x, pos.y);
+});
+window.addEventListener('mouseup', () => {
+  if (mouseDown) {
+    mouseDown = false;
+    joystick.active = false;
+    joystick.dx = 0;
+    joystick.dy = 0;
+  }
+});
+
+function updateJoystick(x, y) {
+  const rawDx = x - joystick.startX;
+  const rawDy = y - joystick.startY;
+  const dist = Math.hypot(rawDx, rawDy);
+  if (dist > 0) {
+    const clamped = Math.min(dist, joystick.maxRadius);
+    joystick.currX = joystick.startX + (rawDx / dist) * clamped;
+    joystick.currY = joystick.startY + (rawDy / dist) * clamped;
+    joystick.dx = (rawDx / dist) * (clamped / joystick.maxRadius);
+    joystick.dy = (rawDy / dist) * (clamped / joystick.maxRadius);
+  } else {
+    joystick.dx = 0;
+    joystick.dy = 0;
+  }
+}
+
+// --- MÜŞTERİ SİMÜLASYONU (NORMAL, E-SPORCU & VIP PROFİLLERİ) ---
+const customers = [];
+const SHIRT_COLORS = [0xe11d48, 0x0284c7, 0xd97706, 0x059669, 0x7c3aed, 0xea580c];
+const PANTS_COLORS = [0x1e293b, 0x334155, 0x1e3a8a, 0x27272a];
+const HAIR_COLORS = [0x18181b, 0x451a03, 0x78350f, 0xd97706];
+let spawnTimer = 1.4;
+
+function spawnCustomer() {
+  const available = stations.filter(s => s.level > 0 && !s.occupant);
+  if (available.length === 0) return;
+
+  const st = available[Math.floor(Math.random() * available.length)];
+  const roll = Math.random();
+  let tier = 'NORMAL';
+  let shirt = SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)];
+  let incomeMult = 1.0;
+
+  if (roll > 0.86) {
+    tier = 'VIP';
+    shirt = 0xf59e0b; // Altın ceket
+    incomeMult = 1.45;
+  } else if (roll > 0.65) {
+    tier = 'ESPORTS';
+    shirt = 0x38bdf8; // E-spor forması
+    incomeMult = 1.22;
+  }
+
+  const pants = PANTS_COLORS[Math.floor(Math.random() * PANTS_COLORS.length)];
+  const hair = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
+
+  const charObj = createHumanCharacter(shirt, pants, hair, false);
+  charObj.grp.position.set((Math.random() - 0.5) * 1.4, 0, 14.5);
+
+  const cust = {
+    charObj,
+    station: st,
+    tier,
+    incomeMult,
+    state: 'WALK_IN',
+    speed: 3.6 + Math.random() * 0.8,
+    walkTime: 0,
+    litterChance: tier === 'VIP' ? 0.35 : 0.68
+  };
+  st.occupant = cust;
+  customers.push(cust);
+}
+
+function updateCustomers(dt) {
+  if (isEndOfDayModalOpen) return;
+
+  const hostBonus = state.staff.host.hired ? 1 + state.staff.host.level * 0.12 : 1;
+  const hygieneRate = 0.55 + (getHygienePercent() / 100) * 0.65;
+  const eventRate = activeEvent ? activeEvent.multRate : 1;
+  const spawnRate = getBuffMultiplier('customerRate') * getBuffMultiplier('adCampaign') * hostBonus * hygieneRate * eventRate;
+  const spawnInterval = Math.max(0.75, 4.3 / spawnRate);
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnTimer = spawnInterval;
+    spawnCustomer();
+  }
+
+  const luckyBuff = state.buffs.find(b => b.id === 'luckyI');
+  const luckyChance = luckyBuff ? (luckyBuff.level * luckyBuff.bonusPerLevel) / 100 : 0;
+
+  for (let i = customers.length - 1; i >= 0; i--) {
+    const c = customers[i];
+    const grp = c.charObj.grp;
+
+    if (c.state === 'WALK_IN') {
+      const seatOffset = c.station.rotY === 0 ? -0.85 : c.station.rotY === Math.PI ? 0.85 : 0;
+      const sideOffset = c.station.rotY === Math.PI / 2 ? 0.85 : c.station.rotY === -Math.PI / 2 ? -0.85 : 0;
+      const tx = c.station.x + sideOffset;
+      const tz = c.station.z + seatOffset;
+      const dx = tx - grp.position.x;
+      const dz = tz - grp.position.z;
+      const dist = Math.hypot(dx, dz);
+
+      if (dist < 0.2) {
+        grp.position.set(tx, -0.18, tz);
+        grp.rotation.y = c.station.rotY + Math.PI;
+        c.state = 'PLAYING';
+        c.station.playTimer = c.station.duration / getBuffMultiplier('sessionSpeed');
+        c.charObj.leftLegPivot.rotation.x = -1.2;
+        c.charObj.rightLegPivot.rotation.x = -1.2;
+        c.charObj.leftArmPivot.rotation.x = -0.85;
+        c.charObj.rightArmPivot.rotation.x = -0.85;
+      } else {
+        grp.position.x += (dx / dist) * c.speed * dt;
+        grp.position.z += (dz / dist) * c.speed * dt;
+        grp.rotation.y = Math.atan2(dx, dz);
+        c.walkTime += dt * 12;
+        c.charObj.leftLegPivot.rotation.x = Math.sin(c.walkTime) * 0.55;
+        c.charObj.rightLegPivot.rotation.x = -Math.sin(c.walkTime) * 0.55;
+        c.charObj.leftArmPivot.rotation.x = -Math.sin(c.walkTime) * 0.45;
+        c.charObj.rightArmPivot.rotation.x = Math.sin(c.walkTime) * 0.45;
+      }
+    } else if (c.state === 'PLAYING') {
+      c.station.playTimer -= dt;
+      c.charObj.leftArmPivot.rotation.x = -0.85 + Math.sin(Date.now() * 0.015) * 0.12;
+      c.charObj.rightArmPivot.rotation.x = -0.85 - Math.sin(Date.now() * 0.015) * 0.12;
+
+      if (c.station.playTimer <= 0) {
+        grp.position.y = 0;
+        const cashEarned = Math.round(getStationIncome(c.station) * c.incomeMult);
+        const xpEarned = getStationXp(c.station);
+        c.station.cashPile += cashEarned;
+        c.station.wear = Math.min(100, c.station.wear + 6);
+        state.dailyStats.revenue += cashEarned;
+        state.dailyStats.customersServed += 1;
+
+        rebuildCashPileVisual(c.station);
+        addXp(xpEarned, c.station.group.position);
+        spawn3DParticleBurst(c.station.cashGroup.position, c.tier === 'VIP' ? 0xfbbf24 : 0x10b981, 8);
+
+        if (Math.random() < c.litterChance) {
+          spawnTrashAt(c.station.cashX, c.station.cashZ + 0.6);
+        }
+
+        if (luckyChance > 0 && Math.random() < luckyChance) {
+          state.iToken += 1;
+          showToast('🔮 Şanslı İ Madeni! +1 İ Maddesi düştü!', 'bg-fuchsia-700/95 border-fuchsia-300');
+        }
+
+        c.station.occupant = null;
+        c.state = 'WALK_OUT';
+      }
+    } else if (c.state === 'WALK_OUT') {
+      const dx = 0 - grp.position.x;
+      const dz = 14.8 - grp.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.25) {
+        scene.remove(grp);
+        customers.splice(i, 1);
+      } else {
+        grp.position.x += (dx / dist) * (c.speed * 1.15) * dt;
+        grp.position.z += (dz / dist) * (c.speed * 1.15) * dt;
+        grp.rotation.y = Math.atan2(dx, dz);
+        c.walkTime += dt * 12;
+        c.charObj.leftLegPivot.rotation.x = Math.sin(c.walkTime) * 0.55;
+        c.charObj.rightLegPivot.rotation.x = -Math.sin(c.walkTime) * 0.55;
+        c.charObj.leftArmPivot.rotation.x = -Math.sin(c.walkTime) * 0.45;
+        c.charObj.rightArmPivot.rotation.x = Math.sin(c.walkTime) * 0.45;
+      }
+    }
+  }
+}
+
+// --- PATRON HAREKETİ & ETKİLEŞİMLER ---
+function updatePlayer(dt) {
+  const laptopModalOpen = !document.getElementById('laptop-modal').classList.contains('hidden');
+  if (laptopModalOpen || isEndOfDayModalOpen) return;
+
+  let mx = joystick.dx;
+  let mz = joystick.dy;
+
+  if (keys['w'] || keys['arrowup']) mz -= 1;
+  if (keys['s'] || keys['arrowdown']) mz += 1;
+  if (keys['a'] || keys['arrowleft']) mx -= 1;
+  if (keys['d'] || keys['arrowright']) mx += 1;
+
+  const mag = Math.hypot(mx, mz);
+  if (mag > 1) {
+    mx /= mag;
+    mz /= mag;
+  }
+
+  const speed = playerState.baseSpeed * getBuffMultiplier('moveSpeed');
+  let nextX = playerState.pos.x + mx * speed * dt;
+  let nextZ = playerState.pos.z + mz * speed * dt;
+
+  nextX = Math.max(-9.8, Math.min(9.8, nextX));
+  nextZ = Math.max(-11.8, Math.min(11.6, nextZ));
+
+  if (nextZ < 2.6) {
+    if (nextX < 0 && !state.rooms.esportsRoom) nextZ = 2.6;
+    if (nextX >= 0 && !state.rooms.vipRoom) nextZ = 2.6;
+  }
+  if (nextZ < -5.8 && !state.rooms.vrLab) {
+    nextZ = -5.8;
+  }
+
+  // Resepsiyon masası çarpışması
+  if (nextX > 1.1 && nextX < 4.5 && nextZ > 9.3 && nextZ < 11.1) {
+    nextZ = playerState.pos.z;
+  }
+
+  // Kurulmuş istasyon gövdeleriyle yumuşak çarpışma
+  for (let i = 0; i < stations.length; i++) {
+    const st = stations[i];
+    if (st.level <= 0) continue;
+    const dx = nextX - st.x;
+    const dz = nextZ - st.z;
+    if (Math.abs(dx) < 0.72 && Math.abs(dz) < 0.72) {
+      nextX = playerState.pos.x;
+      nextZ = playerState.pos.z;
+      break;
+    }
+  }
+
+  playerState.pos.x = nextX;
+  playerState.pos.z = nextZ;
+  bossChar.grp.position.copy(playerState.pos);
+
+  if (mag > 0.05) {
+    bossChar.grp.rotation.y = Math.atan2(mx, mz);
+    playerState.walkTime += dt * 14;
+    bossChar.leftLegPivot.rotation.x = Math.sin(playerState.walkTime) * 0.6;
+    bossChar.rightLegPivot.rotation.x = -Math.sin(playerState.walkTime) * 0.6;
+    bossChar.leftArmPivot.rotation.x = -Math.sin(playerState.walkTime) * 0.5;
+    bossChar.rightArmPivot.rotation.x = Math.sin(playerState.walkTime) * 0.5;
+    bossChar.grp.position.y = Math.abs(Math.sin(playerState.walkTime)) * 0.07;
+  } else {
+    bossChar.leftLegPivot.rotation.x = 0;
+    bossChar.rightLegPivot.rotation.x = 0;
+    bossChar.leftArmPivot.rotation.x = 0;
+    bossChar.rightArmPivot.rotation.x = 0;
+    bossChar.grp.position.y = 0;
+  }
+
+  stations.forEach(st => {
+    if (st.cashPile > 0) {
+      const dist = Math.hypot(playerState.pos.x - st.cashX, playerState.pos.z - st.cashZ);
+      if (dist < 1.45) {
+        const collected = st.cashPile;
+        st.cashPile = 0;
+        state.cash += collected;
+        rebuildCashPileVisual(st);
+        sfx.cash();
+        spawn3DParticleBurst(st.cashGroup.position, 0x34d399, 10);
+        showToast(`💵 +${formatMoney(collected)} Nakit toplandı! Laptopa gidip kartına yatır.`, 'bg-emerald-700/95 border-emerald-400');
+        saveGame();
+      }
+    }
+  });
+
+  for (let i = trashItems.length - 1; i >= 0; i--) {
+    const tr = trashItems[i];
+    const dist = Math.hypot(playerState.pos.x - tr.x, playerState.pos.z - tr.z);
+    if (dist < 1.25) {
+      removeTrashByIndex(i, true);
+      showToast('🗑️ Çöp toplandı! (+3 XP)', 'bg-sky-700/95 border-sky-300');
+    }
+  }
+
+  const lapDist = Math.hypot(playerState.pos.x - laptopZonePos.x, playerState.pos.z - laptopZonePos.z);
+  laptopRing.scale.setScalar(1 + Math.sin(Date.now() * 0.006) * 0.06);
+
+  if (lapDist < 1.3) {
+    playerState.nearLaptop = true;
+    document.getElementById('laptop-prompt-wrap').classList.remove('hidden');
+    if (!playerState.laptopAutoOpenedThisVisit) {
+      playerState.laptopAutoOpenedThisVisit = true;
+      joystick.active = false;
+      mouseDown = false;
+      joystick.dx = 0;
+      joystick.dy = 0;
+      openLaptopOS(state.cash > 0 ? 'bank' : 'overview');
+    }
+  } else {
+    playerState.nearLaptop = false;
+    playerState.laptopAutoOpenedThisVisit = false;
+    document.getElementById('laptop-prompt-wrap').classList.add('hidden');
+  }
+
+  updateBossBackCashVisual();
+}
+
+// =========================================================================
+// KafeOS LAPTOP ARAYÜZÜ (v4.0)
+// =========================================================================
+let activeOSTab = 'overview';
+
+function openLaptopOS(preferredTab = null) {
+  if (preferredTab) activeOSTab = preferredTab;
+  sfx.laptopOpen();
+  document.getElementById('laptop-modal').classList.remove('hidden');
+  renderLaptopOS();
+}
+
+function closeLaptopOS() {
+  document.getElementById('laptop-modal').classList.add('hidden');
+}
+
+function renderLaptopOS() {
+  document.getElementById('os-cash').textContent = formatMoney(state.cash);
+  document.getElementById('os-bank').textContent = formatMoney(state.bank);
+  document.getElementById('os-i').textContent = state.iToken;
+  document.getElementById('os-lvl').textContent = state.level;
+  document.getElementById('os-cafe-title').textContent = state.cafeName;
+  document.getElementById('os-day-badge').textContent = `Gün ${state.day}`;
+
+  document.getElementById('tab-badge-bank').classList.toggle('hidden', state.cash <= 0 && !state.loan.active);
+  const nextLic = state.licenses.find(l => !l.unlocked);
+  const canLic = nextLic && state.bank >= nextLic.cost && state.level >= nextLic.reqLevel;
+  document.getElementById('tab-badge-lic').classList.toggle('hidden', !canLic);
+  const canBuff = state.buffs.some(b => b.level < b.maxLevel && state.iToken >= getBuffCost(b));
+  document.getElementById('tab-badge-buff').classList.toggle('hidden', !canBuff);
+
+  document.querySelectorAll('.os-tab-btn').forEach(btn => {
+    const tab = btn.getAttribute('data-tab');
+    if (tab === activeOSTab) {
+      btn.className = 'os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-sky-600 text-white shadow relative';
+    } else {
+      btn.className = 'os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300 relative';
+    }
+  });
+
+  const container = document.getElementById('os-content');
+  container.innerHTML = '';
+
+  // 0. SEKME: ÖZET, GÜNLÜK KAR/ZARAR & HEDEFLER
+  if (activeOSTab === 'overview') {
+    const estBills = getEstimatedDailyBills();
+    const estWages = getEstimatedDailyWages();
+    const estNet = Math.round(state.dailyStats.revenue - estBills - estWages - state.dailyStats.loanInterest);
+
+    container.innerHTML = `
+      <div class="p-3 rounded-2xl bg-slate-900/95 border border-sky-500/40 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-sky-300 uppercase tracking-wider">📈 ${state.day}. Gün Canlı Kar / Zarar Durumu</span>
+          <span class="text-[11px] font-mono font-bold ${estNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+            Tahmini Net: ${estNet >= 0 ? '+' : '-'}${formatMoney(Math.abs(estNet))}
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-mono">
+          <div class="p-2 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
+            <div class="text-[9px] font-sans text-emerald-300">Bugünkü Gelir</div>
+            <div class="font-extrabold text-emerald-400 mt-0.5">+${formatMoney(state.dailyStats.revenue)}</div>
+          </div>
+          <div class="p-2 rounded-xl bg-rose-950/40 border border-rose-500/30">
+            <div class="text-[9px] font-sans text-rose-300">Fatura + Maaş</div>
+            <div class="font-extrabold text-rose-400 mt-0.5">-${formatMoney(estBills + estWages)}</div>
+          </div>
+          <div class="p-2 rounded-xl bg-amber-950/40 border border-amber-500/30">
+            <div class="text-[9px] font-sans text-amber-300">Müşteri</div>
+            <div class="font-extrabold text-amber-300 mt-0.5">${state.dailyStats.customersServed} Kişi</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hedefler & Başarımlar -->
+      <div class="p-3 rounded-2xl bg-slate-900/90 border border-purple-500/35 flex flex-col gap-2">
+        <div class="text-xs font-extrabold text-purple-300 uppercase tracking-wider">🎯 İşletme Hedefleri</div>
+        ${DAILY_GOALS.map(g => {
+          const claimed = state.claimedGoals.includes(g.id);
+          const done = g.check(state, stations);
+          return `
+            <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+              claimed ? 'bg-emerald-950/25 border-emerald-500/30 opacity-70' : done ? 'bg-purple-950/45 border-purple-400' : 'bg-slate-950/70 border-slate-800'
+            }">
+              <div>
+                <div class="text-xs font-bold text-white">${g.title}</div>
+                <div class="text-[10px] text-slate-400">${g.desc}</div>
+              </div>
+              <div class="shrink-0">
+                ${
+                  claimed
+                    ? `<span class="text-[10px] font-bold text-emerald-300">✅ Alındı</span>`
+                    : done
+                    ? `<button data-goal="${g.id}" class="claim-goal-btn btn-press px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white font-bold text-[10px]">Ödül Al (+${g.rewardI} İ)</button>`
+                    : `<span class="text-[10px] font-mono text-slate-400">💳${g.rewardBank}₺ +${g.rewardI}İ</span>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Geçmiş Günler Muhasebe Defteri -->
+      <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col gap-1.5">
+        <div class="text-xs font-extrabold text-slate-300">📒 Geçmiş Gün Sonu Raporları</div>
+        ${
+          state.dayHistory.length === 0
+            ? `<div class="text-[11px] text-slate-400">Henüz tamamlanan gün yok. Saat 24:00 olduğunda gün sonu raporu oluşur.</div>`
+            : state.dayHistory.map(h => `
+                <div class="flex items-center justify-between text-[11px] py-1.5 border-b border-slate-800/80 last:border-0 font-mono">
+                  <span class="text-slate-300 font-sans font-bold">${h.day}. Gün (${h.customers} müşteri)</span>
+                  <span class="${h.net >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-extrabold">
+                    ${h.net >= 0 ? '+' : '-'}${formatMoney(Math.abs(h.net))}
+                  </span>
+                </div>
+              `).join('')
+        }
+      </div>
+    `;
+
+    document.querySelectorAll('.claim-goal-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const gid = btn.getAttribute('data-goal');
+        const g = DAILY_GOALS.find(x => x.id === gid);
+        if (!g || state.claimedGoals.includes(gid) || !g.check(state, stations)) return;
+        state.claimedGoals.push(gid);
+        state.bank += g.rewardBank;
+        state.iToken += g.rewardI;
+        addTransaction(`Hedef Ödülü: ${g.title}`, `+${formatMoney(g.rewardBank)}`, 'in');
+        sfx.levelUp();
+        saveGame();
+        showToast(`🎯 Hedef tamamlandı! +${formatMoney(g.rewardBank)} ve +${g.rewardI} İ!`, 'bg-purple-600/95 border-purple-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+  }
+
+  // 1. SEKME: KAFEBANK & KREDİ SİSTEMİ
+  else if (activeOSTab === 'bank') {
+    const hasCash = state.cash > 0;
+    container.innerHTML = `
+      <div class="rounded-2xl p-3.5 bg-gradient-to-br from-sky-600 via-blue-700 to-indigo-900 border border-sky-300/30 shadow-xl text-white">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="text-[10px] uppercase tracking-widest text-sky-200/80 font-semibold">KafeBank Kurumsal • ${escapeHTML(state.cafeName)}</div>
+            <div class="text-xl sm:text-2xl font-extrabold font-mono mt-0.5">${formatMoney(state.bank)}</div>
+          </div>
+          <div class="text-2xl">💳</div>
+        </div>
+        <div class="mt-3 flex justify-between items-center text-[11px] font-mono text-sky-100/90">
+          <span>Aktif Kredi Borcu: <strong class="text-amber-300">${formatMoney(state.loan.remainingDebt)}</strong></span>
+          <span class="px-2 py-0.5 rounded bg-white/15 text-[10px] font-sans font-bold">TEMASSIZ AKTİF</span>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-slate-900/90 border border-emerald-500/35 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[11px] text-slate-400">Cebindeki / Sırtındaki Nakit</div>
+          <div class="text-base font-extrabold text-emerald-400 font-mono">${formatMoney(state.cash)}</div>
+        </div>
+        <button id="btn-deposit-cash" class="btn-press px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 ${
+          hasCash ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg' : 'bg-slate-800 text-slate-500'
+        }">
+          <span>📥</span>
+          <span>Nakiti Karta Yatır</span>
+        </button>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-slate-900/95 border border-amber-500/40 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">🏦 KafeBank Kredi Sistemi</span>
+          ${state.loan.active ? `<span class="text-[10px] font-mono text-amber-200">Faiz Süresi: ${Math.ceil(state.loan.interestTimer)}sn</span>` : `<span class="text-[10px] text-emerald-300 font-bold">Kredi Limiti Açık</span>`}
+        </div>
+
+        ${
+          state.loan.active
+            ? `
+              <div class="p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/30 flex flex-col gap-2 text-xs">
+                <div class="flex justify-between text-slate-200">
+                  <span>Paket: <strong>${state.loan.title}</strong></span>
+                  <span class="font-mono font-bold text-amber-300">Kalan: ${formatMoney(state.loan.remainingDebt)}</span>
+                </div>
+                <div class="flex gap-2">
+                  <button id="btn-pay-installment" class="btn-press flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">
+                    Taksit Öde (💳 ${formatMoney(Math.min(state.loan.remainingDebt, state.loan.installmentAmount))})
+                  </button>
+                  <button id="btn-pay-all-loan" class="btn-press px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">
+                    Tümünü Kapat
+                  </button>
+                </div>
+              </div>
+            `
+            : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${LOAN_PACKAGES.map(pkg => {
+                  const lvlOk = state.level >= pkg.reqLvl;
+                  return `
+                    <button data-loan="${pkg.id}" class="take-loan-btn btn-press p-2.5 rounded-xl border text-left flex flex-col gap-1 ${
+                      lvlOk ? 'bg-slate-950 border-amber-500/40 hover:border-amber-400' : 'bg-slate-950/50 border-slate-800 opacity-60'
+                    }">
+                      <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-white">${pkg.title}</span>
+                        <span class="text-[10px] font-mono font-bold ${lvlOk ? 'text-amber-300' : 'text-rose-400'}">LVL ${pkg.reqLvl}</span>
+                      </div>
+                      <div class="text-[11px] font-mono text-emerald-400 font-bold">+${formatMoney(pkg.principal)} Anında Kredi</div>
+                      <div class="text-[10px] text-slate-400 font-mono">Toplam Geri Ödeme: ${formatMoney(pkg.totalRepay)}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `
+        }
+      </div>
+
+      <div class="p-3 rounded-2xl bg-slate-900/70 border border-slate-800">
+        <div class="text-xs font-bold text-slate-300 mb-2">📋 Son Kart Hareketleri</div>
+        <div class="flex flex-col gap-1.5">
+          ${state.transactions.map(tr => `
+            <div class="flex justify-between items-center text-[11px] py-1 border-b border-slate-800/80 last:border-0">
+              <span class="text-slate-300 truncate pr-2">${tr.text}</span>
+              <span class="font-mono font-bold shrink-0 ${tr.type === 'in' ? 'text-emerald-400' : 'text-rose-400'}">${tr.amount}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    const depBtn = document.getElementById('btn-deposit-cash');
+    if (depBtn) {
+      depBtn.addEventListener('click', () => {
+        if (state.cash <= 0) {
+          sfx.error();
+          showToast('⚠️ Üzerinde yatırılacak nakit yok!', 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        const rawAmount = state.cash;
+        const interestBonus = Math.round(rawAmount * (getBuffMultiplier('bankInterest') - 1));
+        const totalDeposit = rawAmount + interestBonus;
+        state.cash = 0;
+        state.bank += totalDeposit;
+        addTransaction(interestBonus > 0 ? `Nakit Yatırma (+${formatMoney(interestBonus)} Prim)` : 'Laptop Nakit Yatırma', `+${formatMoney(totalDeposit)}`, 'in');
+        const bonusXp = Math.max(4, Math.round((rawAmount / 45) * getBuffMultiplier('xpMult') * getBuffMultiplier('depositXp')));
+        addXp(bonusXp, laptopZonePos);
+        sfx.deposit();
+        spawn3DParticleBurst(laptopZonePos, 0x38bdf8, 16);
+        showToast(`💳 +${formatMoney(totalDeposit)} Banka Kartına aktarıldı!`, 'bg-sky-700/95 border-sky-400');
+        updateBossBackCashVisual();
+        renderLaptopOS();
+        updateHUD();
+      });
+    }
+
+    document.querySelectorAll('.take-loan-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.loan.active) {
+          sfx.error();
+          showToast('⚠️ Zaten aktif bir kredin var!', 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        const pkg = LOAN_PACKAGES.find(p => p.id === btn.getAttribute('data-loan'));
+        if (!pkg || state.level < pkg.reqLvl) {
+          sfx.error();
+          showToast(`⚠️ Bu kredi için Seviye ${pkg ? pkg.reqLvl : 1} gerekli!`, 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank += pkg.principal;
+        state.loan = {
+          active: true,
+          packageId: pkg.id,
+          title: pkg.title,
+          remainingDebt: pkg.totalRepay,
+          installmentAmount: pkg.installment,
+          interestTimer: 40
+        };
+        addTransaction(`Kredi: ${pkg.title}`, `+${formatMoney(pkg.principal)}`, 'in');
+        sfx.deposit();
+        saveGame();
+        showToast(`🏦 +${formatMoney(pkg.principal)} kredi kartına yatırıldı!`, 'bg-amber-600/95 border-amber-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+
+    const payInstBtn = document.getElementById('btn-pay-installment');
+    if (payInstBtn) {
+      payInstBtn.addEventListener('click', () => {
+        const payAmt = Math.min(state.loan.remainingDebt, state.loan.installmentAmount);
+        if (state.bank < payAmt) {
+          sfx.error();
+          showToast('⚠️ Taksit ödemek için kartında yeterli bakiye yok!', 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= payAmt;
+        state.loan.remainingDebt -= payAmt;
+        addTransaction('Kredi Taksit Ödemesi', `-${formatMoney(payAmt)}`, 'out');
+        if (state.loan.remainingDebt <= 0) {
+          state.loan.active = false;
+          state.loan.remainingDebt = 0;
+          showToast('🎉 Kredi borcunu tamamen kapattın!', 'bg-emerald-600/95 border-emerald-300');
+        } else {
+          showToast(`💳 ${formatMoney(payAmt)} taksit ödendi!`, 'bg-sky-600/95 border-sky-300');
+        }
+        sfx.deposit();
+        saveGame();
+        renderLaptopOS();
+        updateHUD();
+      });
+    }
+
+    const payAllBtn = document.getElementById('btn-pay-all-loan');
+    if (payAllBtn) {
+      payAllBtn.addEventListener('click', () => {
+        const total = state.loan.remainingDebt;
+        if (state.bank < total) {
+          sfx.error();
+          showToast(`⚠️ Borcu kapatmak için 💳 ${formatMoney(total)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= total;
+        state.loan.active = false;
+        state.loan.remainingDebt = 0;
+        addTransaction('Kredi Toplu Kapatma', `-${formatMoney(total)}`, 'out');
+        sfx.deposit();
+        saveGame();
+        showToast('🎉 Tüm kredi borcu kapatıldı!', 'bg-emerald-600/95 border-emerald-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    }
+  }
+
+  // 2. SEKME: ÇALIŞAN SİSTEMİ
+  else if (activeOSTab === 'staff') {
+    const infoCard = document.createElement('div');
+    infoCard.className = 'p-2.5 rounded-xl bg-sky-950/60 border border-sky-500/30 text-[11px] text-sky-200';
+    infoCard.innerHTML = `💻 <strong>Not:</strong> Çalışan maaşları her gün sonunda (24:00) günlük kar/zarar raporunda hesaplanır.`;
+    container.appendChild(infoCard);
+
+    Object.keys(state.staff).forEach(key => {
+      const s = state.staff[key];
+      const upgCost = getStaffUpgradeCost(key);
+      const isMax = s.level >= s.maxLevel;
+      const canHire = !s.hired && state.bank >= s.hireCost && state.level >= s.reqLvl;
+      const canUpgrade = s.hired && !isMax && state.bank >= upgCost;
+
+      const badge = key === 'collector' ? '💵' : key === 'janitor' ? '🗑️' : key === 'technician' ? '🔧' : key === 'barista' ? '🥤' : '🛎️';
+      const card = document.createElement('div');
+      card.className = `p-3 rounded-2xl border flex items-center justify-between gap-2.5 ${
+        s.hired ? 'bg-slate-900/95 border-emerald-500/40' : 'bg-slate-900/75 border-slate-800'
+      }`;
+
+      let actionHTML = '';
+      if (!s.hired) {
+        actionHTML = `
+          <button data-hire="${key}" class="hire-staff-btn btn-press px-3 py-2 rounded-xl font-bold text-xs flex flex-col items-center ${
+            canHire ? 'bg-emerald-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-300'
+          }">
+            <span>İşe Al • 💳${formatMoney(s.hireCost)}</span>
+            <span class="text-[10px] ${state.level >= s.reqLvl ? 'text-slate-900 font-extrabold' : 'text-rose-400'}">LVL ${s.reqLvl}</span>
+          </button>
+        `;
+      } else if (isMax) {
+        actionHTML = `<span class="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 font-bold text-xs">MAX</span>`;
+      } else {
+        actionHTML = `
+          <button data-upg-staff="${key}" class="upg-staff-btn btn-press px-3 py-2 rounded-xl font-bold text-xs flex flex-col items-center ${
+            canUpgrade ? 'bg-sky-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-300'
+          }">
+            <span>Eğit • 💳${formatMoney(upgCost)}</span>
+            <span class="text-[10px] text-slate-900 font-extrabold">LVL ${s.level} → ${s.level + 1}</span>
+          </button>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-center text-xl shrink-0">${badge}</div>
+          <div>
+            <div class="text-white font-bold text-xs sm:text-sm flex items-center gap-1.5">
+              <span>${s.roleName}</span>
+              ${s.hired ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">LVL ${s.level}</span>` : ''}
+            </div>
+            <p class="text-[11px] text-slate-300 leading-snug mt-0.5">${s.desc}</p>
+          </div>
+        </div>
+        <div class="shrink-0">${actionHTML}</div>
+      `;
+      container.appendChild(card);
+    });
+
+    document.querySelectorAll('.hire-staff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-hire');
+        const s = state.staff[key];
+        if (!s || s.hired) return;
+        if (state.level < s.reqLvl || state.bank < s.hireCost) {
+          sfx.error();
+          showToast(`⚠️ LVL ${s.reqLvl} ve 💳 ${formatMoney(s.hireCost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= s.hireCost;
+        s.hired = true;
+        s.level = 1;
+        syncStaffVisuals();
+        addTransaction(`İşe Alım: ${s.roleName}`, `-${formatMoney(s.hireCost)}`, 'out');
+        sfx.upgrade();
+        addXp(45, playerState.pos);
+        saveGame();
+        showToast(`👷 ${s.roleName} işe başladı!`, 'bg-emerald-600/95 border-emerald-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+
+    document.querySelectorAll('.upg-staff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-upg-staff');
+        const s = state.staff[key];
+        if (!s || !s.hired || s.level >= s.maxLevel) return;
+        const cost = getStaffUpgradeCost(key);
+        if (state.bank < cost) {
+          sfx.error();
+          showToast(`⚠️ Eğitim için 💳 ${formatMoney(cost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= cost;
+        s.level += 1;
+        addTransaction(`Çalışan Eğitimi: ${s.roleName}`, `-${formatMoney(cost)}`, 'out');
+        sfx.upgrade();
+        addXp(35, playerState.pos);
+        saveGame();
+        showToast(`⬆️ ${s.roleName} Seviye ${s.level} oldu!`, 'bg-sky-600/95 border-sky-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+  }
+
+  // 3. SEKME: LİSANSLAR
+  else if (activeOSTab === 'licenses') {
+    state.licenses.forEach((lic, idx) => {
+      const prevOk = idx === 0 ? true : state.licenses[idx - 1].unlocked;
+      const canBuy = !lic.unlocked && prevOk && state.bank >= lic.cost && state.level >= lic.reqLevel;
+
+      const card = document.createElement('div');
+      card.className = `p-3 rounded-2xl border flex items-center justify-between gap-2.5 ${
+        lic.unlocked
+          ? 'bg-emerald-950/35 border-emerald-500/40'
+          : prevOk
+          ? 'bg-slate-900/90 border-sky-500/40'
+          : 'bg-slate-950/60 border-slate-800 opacity-60'
+      }`;
+
+      let actionHTML = '';
+      if (lic.unlocked) {
+        actionHTML = `<span class="px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs">✅ Onaylı</span>`;
+      } else if (!prevOk) {
+        actionHTML = `<span class="px-2 py-1 rounded-xl bg-slate-800 text-slate-400 font-bold text-[10px]">🔒 Sıra Bekliyor</span>`;
+      } else {
+        actionHTML = `
+          <button data-lic="${lic.id}" class="buy-lic-btn btn-press px-3 py-2 rounded-xl font-bold text-xs flex flex-col items-center ${
+            canBuy ? 'bg-sky-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-300'
+          }">
+            <span>💳 ${formatMoney(lic.cost)}</span>
+            <span class="text-[10px] ${state.level >= lic.reqLevel ? 'text-slate-900 font-extrabold' : 'text-rose-400'}">LVL ${lic.reqLevel}</span>
+          </button>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-center text-xl shrink-0">${lic.icon}</div>
+          <div>
+            <div class="text-white font-bold text-xs sm:text-sm">${idx + 1}. ${lic.name}</div>
+            <p class="text-[11px] text-slate-300 leading-snug mt-0.5">${lic.desc}</p>
+          </div>
+        </div>
+        <div class="shrink-0">${actionHTML}</div>
+      `;
+      container.appendChild(card);
+    });
+
+    document.querySelectorAll('.buy-lic-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-lic');
+        const idx = state.licenses.findIndex(l => l.id === id);
+        const lic = state.licenses[idx];
+        const prevOk = idx === 0 ? true : state.licenses[idx - 1].unlocked;
+        if (!prevOk) return;
+        if (state.level < lic.reqLevel || state.bank < lic.cost) {
+          sfx.error();
+          showToast(`⚠️ LVL ${lic.reqLevel} ve 💳 ${formatMoney(lic.cost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= lic.cost;
+        lic.unlocked = true;
+        addTransaction(`Lisans: ${lic.name}`, `-${formatMoney(lic.cost)}`, 'out');
+        sfx.upgrade();
+        addXp(85, playerState.pos);
+        showToast(`📜 ${lic.name} onaylandı!`, 'bg-blue-600/95 border-blue-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+  }
+
+  // 4. SEKME: DONANIM & SALONLAR
+  else if (activeOSTab === 'hardware') {
+    const roomHeader = document.createElement('div');
+    roomHeader.className = 'text-[11px] uppercase tracking-wider text-sky-300 font-bold';
+    roomHeader.textContent = '🏗️ Kafe Alanı & Salon Genişletmeleri';
+    container.appendChild(roomHeader);
+
+    roomDefs.forEach(rm => {
+      const unlocked = state.rooms[rm.id];
+      const canBuy = !unlocked && state.bank >= rm.cost && state.level >= rm.reqLvl;
+      const card = document.createElement('div');
+      card.className = `p-3 rounded-2xl border flex items-center justify-between gap-2 ${
+        unlocked ? 'bg-emerald-950/30 border-emerald-500/40' : 'bg-slate-900/90 border-slate-700'
+      }`;
+      card.innerHTML = `
+        <div>
+          <div class="text-white font-bold text-xs sm:text-sm">${rm.name}</div>
+          <div class="text-[11px] text-slate-300">${rm.desc}</div>
+        </div>
+        <div class="shrink-0">
+          ${
+            unlocked
+              ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs">Açık</span>`
+              : `<button data-room="${rm.id}" class="buy-room-btn btn-press px-3 py-1.5 rounded-xl font-bold text-xs ${
+                  canBuy ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+                }">💳 ${formatMoney(rm.cost)} • LVL ${rm.reqLvl}</button>`
+          }
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    const stHeader = document.createElement('div');
+    stHeader.className = 'text-[11px] uppercase tracking-wider text-sky-300 font-bold mt-1';
+    stHeader.textContent = '🖥️ Oyun İstasyonları (32 İstasyon)';
+    container.appendChild(stHeader);
+
+    stations.forEach(st => {
+      const roomOpen = state.rooms[st.reqRoom];
+      const licOpen = isLicenseUnlocked(st.reqLicense);
+      const cost = getStationUpgradeCost(st);
+      const reqLvl = getStationRequiredLevel(st);
+      const isMax = st.level >= st.maxLevel;
+      const canBuy = roomOpen && licOpen && !isMax && state.bank >= cost && state.level >= reqLvl;
+
+      const icon = st.type === 'PC' ? '🖥️' : st.type === 'ARCADE' ? '🕹️' : st.type === 'PS' ? '🎮' : '🥽';
+      const card = document.createElement('div');
+      card.className = 'p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2';
+
+      let actionHTML = '';
+      if (!roomOpen) {
+        actionHTML = `<span class="text-[10px] text-slate-400 font-bold">🔒 Salon Kilitli</span>`;
+      } else if (!licOpen) {
+        actionHTML = `<span class="text-[10px] text-sky-300 font-bold text-right">🔒 ${getLicenseName(st.reqLicense)}</span>`;
+      } else if (isMax) {
+        actionHTML = `<span class="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 font-bold text-xs">MAX</span>`;
+      } else {
+        actionHTML = `
+          <button data-st="${st.id}" class="buy-st-btn btn-press px-3 py-1.5 rounded-xl font-bold text-xs flex flex-col items-center ${
+            canBuy ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'
+          }">
+            <span>${st.level === 0 ? 'Satın Al' : 'Yükselt'} • 💳${formatMoney(cost)}</span>
+            <span class="text-[10px] ${state.level >= reqLvl ? 'text-slate-900 font-extrabold' : 'text-rose-400'}">LVL ${reqLvl}</span>
+          </button>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-center text-lg shrink-0">${icon}</div>
+          <div>
+            <div class="text-white font-bold text-xs sm:text-sm">${st.name} <span class="text-amber-400 text-[11px]">LVL ${st.level}/${st.maxLevel}</span></div>
+            <div class="text-[11px] text-emerald-400">${st.level > 0 ? `Gelir: ${formatMoney(getStationIncome(st))} • +${getStationXp(st)} XP` : 'Kurulum bekliyor'}</div>
+          </div>
+        </div>
+        <div class="shrink-0">${actionHTML}</div>
+      `;
+      container.appendChild(card);
+    });
+
+    document.querySelectorAll('.buy-room-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-room');
+        const rm = roomDefs.find(r => r.id === id);
+        if (!rm || state.rooms[id]) return;
+        if (state.level < rm.reqLvl || state.bank < rm.cost) {
+          sfx.error();
+          showToast('⚠️ Seviye veya Kart bakiyesi yetersiz!', 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= rm.cost;
+        state.rooms[id] = true;
+        addTransaction(`Salon: ${rm.name}`, `-${formatMoney(rm.cost)}`, 'out');
+        sfx.upgrade();
+        addXp(90, playerState.pos);
+        showToast(`🏗️ ${rm.name} duvarı açıldı!`, 'bg-emerald-600/95 border-emerald-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+
+    document.querySelectorAll('.buy-st-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-st');
+        const st = stations.find(s => s.id === id);
+        if (!st || st.level >= st.maxLevel) return;
+        const cost = getStationUpgradeCost(st);
+        const reqLvl = getStationRequiredLevel(st);
+        if (state.level < reqLvl || state.bank < cost) {
+          sfx.error();
+          showToast('⚠️ Seviye veya Kart bakiyesi yetersiz!', 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= cost;
+        st.level += 1;
+        state.stationLevels[st.id] = st.level;
+        rebuildStationVisual(st);
+        addTransaction(`${st.name} (LVL ${st.level})`, `-${formatMoney(cost)}`, 'out');
+        sfx.upgrade();
+        addXp(Math.round((28 + st.level * 12) * getBuffMultiplier('xpMult')), st.group.position);
+        spawn3DParticleBurst(st.group.position, 0x38bdf8, 16);
+        showToast(`⬆️ ${st.name} Seviye ${st.level} kuruldu!`, 'bg-sky-600/95 border-sky-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+  }
+
+  // 5. SEKME: KAFE BUFFLARI
+  else if (activeOSTab === 'buffs') {
+    const infoBar = document.createElement('div');
+    infoBar.className = 'p-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-between text-xs';
+    infoBar.innerHTML = `
+      <span class="text-purple-200">Seviye atladıkça gelen <strong>İ</strong> maddesiyle 16 kalıcı buff al:</span>
+      <span class="px-2.5 py-0.5 rounded-lg bg-fuchsia-600 text-white font-extrabold font-mono shrink-0 ml-2">${state.iToken} İ</span>
+    `;
+    container.appendChild(infoBar);
+
+    state.buffs.forEach(buff => {
+      const cost = getBuffCost(buff);
+      const isMax = buff.level >= buff.maxLevel;
+      const canAfford = !isMax && state.iToken >= cost;
+      const currentBonus = buff.level * buff.bonusPerLevel;
+
+      const card = document.createElement('div');
+      card.className = 'p-3 rounded-2xl bg-slate-900/90 border border-purple-500/30 flex items-center justify-between gap-2.5';
+      card.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-purple-950 border border-purple-500/40 flex items-center justify-center text-xl shrink-0">${buff.icon}</div>
+          <div>
+            <div class="text-white font-bold text-xs sm:text-sm flex items-center gap-1.5">
+              <span>${buff.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono">LVL ${buff.level}/${buff.maxLevel}</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-snug mt-0.5">${buff.desc}</p>
+            <div class="text-[11px] font-bold text-emerald-400 mt-0.5">Aktif Bonus: +%${currentBonus}</div>
+          </div>
+        </div>
+        <div class="shrink-0">
+          ${
+            isMax
+              ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs">MAX</span>`
+              : `<button data-buff="${buff.id}" class="buy-buff-btn btn-press px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1 ${
+                  canAfford
+                    ? 'bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white shadow'
+                    : 'bg-slate-800 text-slate-400'
+                }">
+                  <span>Geliştir</span>
+                  <span class="px-1.5 py-0.5 rounded bg-black/30 text-fuchsia-200 font-mono">${cost} İ</span>
+                </button>`
+          }
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    document.querySelectorAll('.buy-buff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-buff');
+        const buff = state.buffs.find(b => b.id === id);
+        if (!buff || buff.level >= buff.maxLevel) return;
+        const cost = getBuffCost(buff);
+        if (state.iToken < cost) {
+          sfx.error();
+          showToast('⚠️ Yetersiz İ maddesi!', 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.iToken -= cost;
+        buff.level += 1;
+        sfx.upgrade();
+        saveGame();
+        showToast(`⚡ ${buff.name} LVL ${buff.level} oldu!`, 'bg-purple-600/95 border-purple-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+  }
+
+  // 6. SEKME: ÖZELLEŞTİRME
+  else if (activeOSTab === 'customize') {
+    const nameCost = getNameChangeCost();
+    const canRename = state.bank >= nameCost;
+
+    const nameSection = document.createElement('div');
+    nameSection.className = 'p-3.5 rounded-2xl bg-slate-900/95 border border-sky-500/40 flex flex-col gap-2';
+    nameSection.innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-sky-300 uppercase tracking-wider">🏷️ Dış Cephe Işıklı Kafe Tabelası</span>
+        <span class="text-[11px] font-mono text-amber-300 font-bold">Ücret: 💳 ${formatMoney(nameCost)}</span>
+      </div>
+      <div class="flex gap-2">
+        <input id="input-cafe-name" type="text" maxlength="20" value="${escapeHTML(state.cafeName)}" placeholder="Yeni kafe adı..."
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold uppercase focus:outline-none focus:border-sky-400" />
+        <button id="btn-save-cafe-name" class="btn-press px-3.5 py-2 rounded-xl font-bold text-xs shrink-0 ${
+          canRename ? 'bg-sky-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-400'
+        }">
+          Tabelayı Değiştir
+        </button>
+      </div>
+    `;
+    container.appendChild(nameSection);
+
+    document.getElementById('btn-save-cafe-name').addEventListener('click', () => {
+      const inp = document.getElementById('input-cafe-name');
+      const newName = (inp.value || '').trim().toUpperCase();
+      if (newName.length < 2) {
+        sfx.error();
+        showToast('⚠️ En az 2 karakterli bir kafe ismi gir!', 'bg-rose-700/95 border-rose-400');
+        return;
+      }
+      if (newName === state.cafeName) {
+        sfx.error();
+        showToast('⚠️ Zaten bu kafe ismini kullanıyorsun!', 'bg-amber-700/95 border-amber-400');
+        return;
+      }
+      if (state.bank < nameCost) {
+        sfx.error();
+        showToast(`⚠️ Tabela değişimi için 💳 ${formatMoney(nameCost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+        return;
+      }
+      state.bank -= nameCost;
+      state.cafeName = newName;
+      state.nameChanges += 1;
+      addTransaction(`Tabela: ${newName}`, `-${formatMoney(nameCost)}`, 'out');
+      applyCustomizationTo3D();
+      sfx.upgrade();
+      saveGame();
+      showToast(`✨ Yeni kafe tabelası asıldı: ${newName}`, 'bg-sky-600/95 border-sky-300');
+      renderLaptopOS();
+      updateHUD();
+    });
+
+    const floorTitle = document.createElement('div');
+    floorTitle.className = 'text-[11px] uppercase tracking-wider text-emerald-300 font-bold mt-1';
+    floorTitle.textContent = '🪵 Zemin Kaplamaları';
+    container.appendChild(floorTitle);
+
+    const floorGrid = document.createElement('div');
+    floorGrid.className = 'grid grid-cols-2 gap-2';
+    FLOOR_THEMES.forEach(ft => {
+      const owned = state.customization.ownedFloors.includes(ft.id);
+      const active = state.customization.floor === ft.id;
+      const canBuy = !owned && state.bank >= ft.cost;
+      const card = document.createElement('div');
+      card.className = `p-2.5 rounded-xl border flex flex-col justify-between gap-2 ${
+        active ? 'bg-emerald-950/50 border-emerald-400' : 'bg-slate-900/90 border-slate-800'
+      }`;
+      card.innerHTML = `
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-lg border border-white/20 shrink-0" style="background: linear-gradient(135deg, ${ft.base}, ${ft.accent});"></div>
+          <div class="text-[11px] font-bold text-white leading-tight">${ft.name}</div>
+        </div>
+        <button data-floor="${ft.id}" class="floor-opt-btn btn-press w-full py-1.5 rounded-lg text-[11px] font-bold ${
+          active ? 'bg-emerald-500/25 text-emerald-300' : owned ? 'bg-slate-800 text-sky-300' : canBuy ? 'bg-sky-500 text-slate-950' : 'bg-slate-800/70 text-slate-400'
+        }">
+          ${active ? '✅ Kullanımda' : owned ? 'Uygula' : `💳 ${formatMoney(ft.cost)}`}
+        </button>
+      `;
+      floorGrid.appendChild(card);
+    });
+    container.appendChild(floorGrid);
+
+    document.querySelectorAll('.floor-opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-floor');
+        const ft = FLOOR_THEMES.find(x => x.id === id);
+        if (!ft) return;
+        const owned = state.customization.ownedFloors.includes(id);
+        if (!owned) {
+          if (state.bank < ft.cost) {
+            sfx.error();
+            showToast(`⚠️ Bu zemin için 💳 ${formatMoney(ft.cost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+            return;
+          }
+          state.bank -= ft.cost;
+          state.customization.ownedFloors.push(id);
+          addTransaction(`Zemin: ${ft.name}`, `-${formatMoney(ft.cost)}`, 'out');
+        }
+        state.customization.floor = id;
+        applyCustomizationTo3D();
+        sfx.upgrade();
+        saveGame();
+        showToast(`🪵 Zemin güncellendi: ${ft.name}`);
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+
+    const wallTitle = document.createElement('div');
+    wallTitle.className = 'text-[11px] uppercase tracking-wider text-amber-300 font-bold mt-1';
+    wallTitle.textContent = '🧱 Duvar Kaplamaları';
+    container.appendChild(wallTitle);
+
+    const wallGrid = document.createElement('div');
+    wallGrid.className = 'grid grid-cols-2 gap-2';
+    WALL_THEMES.forEach(wt => {
+      const owned = state.customization.ownedWalls.includes(wt.id);
+      const active = state.customization.wall === wt.id;
+      const canBuy = !owned && state.bank >= wt.cost;
+      const card = document.createElement('div');
+      card.className = `p-2.5 rounded-xl border flex flex-col justify-between gap-2 ${
+        active ? 'bg-amber-950/45 border-amber-400' : 'bg-slate-900/90 border-slate-800'
+      }`;
+      card.innerHTML = `
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-lg border border-white/20 shrink-0" style="background: linear-gradient(135deg, ${wt.base}, ${wt.accent});"></div>
+          <div class="text-[11px] font-bold text-white leading-tight">${wt.name}</div>
+        </div>
+        <button data-wall="${wt.id}" class="wall-opt-btn btn-press w-full py-1.5 rounded-lg text-[11px] font-bold ${
+          active ? 'bg-amber-500/25 text-amber-300' : owned ? 'bg-slate-800 text-sky-300' : canBuy ? 'bg-amber-500 text-slate-950' : 'bg-slate-800/70 text-slate-400'
+        }">
+          ${active ? '✅ Kullanımda' : owned ? 'Uygula' : `💳 ${formatMoney(wt.cost)}`}
+        </button>
+      `;
+      wallGrid.appendChild(card);
+    });
+    container.appendChild(wallGrid);
+
+    document.querySelectorAll('.wall-opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-wall');
+        const wt = WALL_THEMES.find(x => x.id === id);
+        if (!wt) return;
+        const owned = state.customization.ownedWalls.includes(id);
+        if (!owned) {
+          if (state.bank < wt.cost) {
+            sfx.error();
+            showToast(`⚠️ Bu duvar için 💳 ${formatMoney(wt.cost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+            return;
+          }
+          state.bank -= wt.cost;
+          state.customization.ownedWalls.push(id);
+          addTransaction(`Duvar: ${wt.name}`, `-${formatMoney(wt.cost)}`, 'out');
+        }
+        state.customization.wall = id;
+        applyCustomizationTo3D();
+        sfx.upgrade();
+        saveGame();
+        showToast(`🧱 Duvar teması uygulandı: ${wt.name}`);
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+
+    const lightTitle = document.createElement('div');
+    lightTitle.className = 'text-[11px] uppercase tracking-wider text-fuchsia-300 font-bold mt-1';
+    lightTitle.textContent = '💡 Tavan & Ortam LED Aydınlatma Atmosferi';
+    container.appendChild(lightTitle);
+
+    const lightGrid = document.createElement('div');
+    lightGrid.className = 'grid grid-cols-2 gap-2';
+    LIGHT_THEMES.forEach(lt => {
+      const owned = state.customization.ownedLights.includes(lt.id);
+      const active = state.customization.light === lt.id;
+      const canBuy = !owned && state.bank >= lt.cost;
+      const card = document.createElement('div');
+      card.className = `p-2.5 rounded-xl border flex flex-col justify-between gap-2 ${
+        active ? 'bg-fuchsia-950/45 border-fuchsia-400' : 'bg-slate-900/90 border-slate-800'
+      }`;
+      card.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded-full shrink-0 border border-white/40" style="background:${lt.sign}; box-shadow: 0 0 10px ${lt.sign};"></span>
+          <div class="text-[11px] font-bold text-white leading-tight">${lt.name}</div>
+        </div>
+        <button data-light="${lt.id}" class="light-opt-btn btn-press w-full py-1.5 rounded-lg text-[11px] font-bold ${
+          active ? 'bg-fuchsia-500/25 text-fuchsia-300' : owned ? 'bg-slate-800 text-sky-300' : canBuy ? 'bg-fuchsia-500 text-white' : 'bg-slate-800/70 text-slate-400'
+        }">
+          ${active ? '✅ Aktif Işık' : owned ? 'Uygula' : `💳 ${formatMoney(lt.cost)}`}
+        </button>
+      `;
+      lightGrid.appendChild(card);
+    });
+    container.appendChild(lightGrid);
+
+    document.querySelectorAll('.light-opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-light');
+        const lt = LIGHT_THEMES.find(x => x.id === id);
+        if (!lt) return;
+        const owned = state.customization.ownedLights.includes(id);
+        if (!owned) {
+          if (state.bank < lt.cost) {
+            sfx.error();
+            showToast(`⚠️ Bu LED atmosferi için 💳 ${formatMoney(lt.cost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+            return;
+          }
+          state.bank -= lt.cost;
+          state.customization.ownedLights.push(id);
+          addTransaction(`LED Atmosfer: ${lt.name}`, `-${formatMoney(lt.cost)}`, 'out');
+        }
+        state.customization.light = id;
+        applyCustomizationTo3D();
+        sfx.upgrade();
+        saveGame();
+        showToast(`💡 Ortam aydınlatması değişti: ${lt.name}`);
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+  }
+}
+
+// Laptop UI Eventleri
+document.querySelectorAll('.os-tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeOSTab = btn.getAttribute('data-tab');
+    sfx.laptopOpen();
+    renderLaptopOS();
+  });
+});
+
+document.getElementById('btn-open-laptop-prompt').addEventListener('click', () => {
+  openLaptopOS(state.cash > 0 ? 'bank' : 'overview');
+});
+
+document.getElementById('btn-hud-laptop').addEventListener('click', () => {
+  openLaptopOS('overview');
+});
+
+document.getElementById('btn-close-laptop').addEventListener('click', closeLaptopOS);
+
+document.getElementById('btn-cam').addEventListener('click', () => {
+  currentCamMode = (currentCamMode + 1) % cameraModes.length;
+  showToast(`🎥 Kamera Açısı ${currentCamMode + 1}/${cameraModes.length}`);
+});
+
+document.getElementById('btn-sound').addEventListener('click', e => {
+  sfx.muted = !sfx.muted;
+  e.currentTarget.textContent = sfx.muted ? '🔇' : '🔊';
+});
+
+document.getElementById('btn-privacy-policy').addEventListener('click', () => {
+  document.getElementById('privacy-modal').classList.remove('hidden');
+});
+document.getElementById('btn-close-privacy').addEventListener('click', () => {
+  document.getElementById('privacy-modal').classList.add('hidden');
+});
+document.getElementById('btn-accept-privacy').addEventListener('click', () => {
+  document.getElementById('privacy-modal').classList.add('hidden');
+});
+
+document.getElementById('btn-reset-save').addEventListener('click', () => {
+  localStorage.removeItem(SAVE_KEY);
+  state = createDefaultState();
+  customers.forEach(customer => scene.remove(customer.charObj.grp));
+  customers.length = 0;
+  stations.forEach(st => {
+    st.occupant = null;
+    st.playTimer = 0;
+  });
+  stations.forEach(st => {
+    st.level = state.stationLevels[st.id] ?? 0;
+    st.cashPile = 0;
+    st.wear = 0;
+    rebuildStationVisual(st);
+    rebuildCashPileVisual(st);
+  });
+  while (trashItems.length > 0) {
+    scene.remove(trashItems.pop().mesh);
+  }
+  activeEvent = null;
+  eventCheckTimer = 35;
+  spawnTimer = 0;
+  isEndOfDayModalOpen = false;
+  document.getElementById('event-banner').classList.add('hidden');
+  document.getElementById('eod-modal').classList.add('hidden');
+  playerState.pos.set(0.4, 0, 8.6);
+  playerState.nearLaptop = false;
+  playerState.laptopAutoOpenedThisVisit = false;
+  bossChar.grp.position.copy(playerState.pos);
+  Object.keys(keys).forEach(key => { keys[key] = false; });
+  syncStaffVisuals();
+  applyCustomizationTo3D();
+  closeLaptopOS();
+  updateHUD();
+  saveGame();
+  showToast('🔄 Sistem sıfırlandı!');
+});
+
+// --- 3D -> 2D DÜNYA ETİKETLERİ & HUD ---
+const tempVec = new THREE.Vector3();
+function projectToScreen(worldPos) {
+  tempVec.copy(worldPos);
+  tempVec.project(camera);
+  const w = canvas3d.clientWidth;
+  const h = canvas3d.clientHeight;
+  return {
+    x: (tempVec.x * 0.5 + 0.5) * w,
+    y: (-tempVec.y * 0.5 + 0.5) * h,
+    visible: tempVec.z < 1
+  };
+}
+
+function updateWorldLabels() {
+  const lapScreen = projectToScreen(new THREE.Vector3(deskPos.x - 0.2, 1.75, deskPos.z));
+  if (lapScreen.visible) {
+    laptopLabelEl.style.display = 'block';
+    laptopLabelEl.style.left = `${lapScreen.x}px`;
+    laptopLabelEl.style.top = `${lapScreen.y}px`;
+  } else {
+    laptopLabelEl.style.display = 'none';
+  }
+
+  stations.forEach(st => {
+    if (st.cashPile <= 0) {
+      st.labelEl.style.display = 'none';
+      return;
+    }
+    const screen = projectToScreen(new THREE.Vector3(st.cashX, 0.95, st.cashZ));
+    if (!screen.visible) {
+      st.labelEl.style.display = 'none';
+      return;
+    }
+    st.labelEl.style.display = 'block';
+    st.labelEl.style.left = `${screen.x}px`;
+    st.labelEl.style.top = `${screen.y}px`;
+    st.labelEl.textContent = `💵 ${formatMoney(st.cashPile)}`;
+  });
+}
+
+function updateHUD() {
+  document.getElementById('hud-cash').textContent = formatMoney(state.cash);
+  document.getElementById('hud-bank').textContent = formatMoney(state.bank);
+  document.getElementById('hud-i-token').textContent = state.iToken;
+  document.getElementById('hud-loan').textContent = formatMoney(state.loan.remainingDebt);
+  document.getElementById('hud-trash').textContent = trashItems.length;
+  document.getElementById('hud-hygiene').textContent = `%${getHygienePercent()}`;
+  document.getElementById('hud-lvl').textContent = state.level;
+  document.getElementById('hud-xp-text').textContent = `${state.xp} / ${state.xpNext}`;
+  document.getElementById('hud-xp-bar').style.width = `${Math.min(100, (state.xp / state.xpNext) * 100)}%`;
+
+  roomPartitions.esportsRoom.visible = !state.rooms.esportsRoom;
+  roomPartitions.vipRoom.visible = !state.rooms.vipRoom;
+  roomPartitions.vrLab.visible = !state.rooms.vrLab;
+
+  const guide = document.getElementById('guide-banner');
+  if (trashItems.length >= 6 && !state.staff.janitor.hired) {
+    guide.innerHTML = `🗑️ Yerde <strong>${trashItems.length} çöp</strong> birikti! Üzerine yürü veya <strong>Çöpçü</strong> işe al!`;
+    guide.className = 'glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-semibold text-rose-300 border-rose-400/50';
+  } else if (state.cash >= 30) {
+    guide.innerHTML = `💵 Sırtında <strong>${formatMoney(state.cash)}</strong> nakit var! <strong>Laptopa</strong> gidip kartına yatır!`;
+    guide.className = 'glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-semibold text-emerald-300 border-emerald-400/50';
+  } else {
+    guide.innerHTML = `💻 <strong>${escapeHTML(state.cafeName)}</strong> • Gün Sonu Raporu & Yönetim için <strong>Laptopa</strong> yürü!`;
+    guide.className = 'glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-medium text-sky-200 border-sky-400/35';
+  }
+}
+
+// --- BOYUTLANDIRMA & JOYSTICK ---
+function handleResize() {
+  const wrapper = document.getElementById('game-wrapper');
+  const w = wrapper.clientWidth;
+  const h = wrapper.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  joyCanvas.width = w * dpr;
+  joyCanvas.height = h * dpr;
+  joyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', handleResize);
+handleResize();
+
+function renderJoystick2D() {
+  joyCtx.clearRect(0, 0, joyCanvas.clientWidth, joyCanvas.clientHeight);
+  if (!joystick.active) return;
+
+  joyCtx.beginPath();
+  joyCtx.arc(joystick.startX, joystick.startY, joystick.maxRadius, 0, Math.PI * 2);
+  joyCtx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+  joyCtx.fill();
+  joyCtx.lineWidth = 2;
+  joyCtx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+  joyCtx.stroke();
+
+  joyCtx.beginPath();
+  joyCtx.arc(joystick.currX, joystick.currY, 21, 0, Math.PI * 2);
+  joyCtx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+  joyCtx.fill();
+}
+
+// --- ANA 3D DÖNGÜ ---
+let lastTime = 0;
+let autosaveTimer = 0;
+const camTargetPos = new THREE.Vector3();
+const camLookTarget = new THREE.Vector3();
+
+function animate(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+  lastTime = timestamp;
+
+  autosaveTimer += dt;
+  if (autosaveTimer >= 10) {
+    autosaveTimer = 0;
+    saveGame();
+  }
+
+  updateDayAndEvents(dt);
+  updatePlayer(dt);
+  updateCustomers(dt);
+  updateStaff(dt);
+  updateLoanSystem(dt);
+  updateParticles3D(dt);
+
+  for (let i = 0; i < animatedFans.length; i++) {
+    animatedFans[i].rotation.z += dt * 8;
+  }
+  dustPoints.rotation.y += dt * 0.03;
+
+  const mode = cameraModes[currentCamMode];
+  camTargetPos.copy(playerState.pos).add(mode.offset);
+  camera.position.lerp(camTargetPos, 1 - Math.exp(-7 * dt));
+
+  camLookTarget.copy(playerState.pos).add(mode.lookOffset);
+  camera.lookAt(camLookTarget);
+
+  renderer.render(scene, camera);
+  updateWorldLabels();
+  updateHUD();
+  renderJoystick2D();
+
+  requestAnimationFrame(animate);
+}
+
+function startGame() {
+  spawnCustomer();
+  updateHUD();
+  requestAnimationFrame(animate);
+}
+
+if (document.readyState === 'complete') {
+  startGame();
+} else {
+  window.addEventListener('DOMContentLoaded', startGame);
+}
+</script>
+</body>
+</html>
