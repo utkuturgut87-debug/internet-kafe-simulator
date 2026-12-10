@@ -247,7 +247,7 @@
     <!-- Aktif Etkinlik & Yönlendirme Şeridi -->
     <div id="event-banner" class="hidden glass-hud rounded-xl px-3 py-1 text-center text-[11px] font-bold text-amber-200 border-amber-400/50 bg-amber-950/70"></div>
     <div id="guide-banner" class="glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-medium text-slate-200 border-slate-600/40">
-      💻 Yönetim işlemleri için girişteki <strong>Patron Masası Laptopu</strong>na yürü!
+      🏦 Nakit, kredi ve faiz için <strong>KafeBank ATM</strong>'ye; işletme yönetimi için laptopa git.
     </div>
   </div>
 
@@ -259,6 +259,13 @@
     <button id="btn-open-laptop-prompt" class="btn-press px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 text-white font-bold text-sm shadow-[0_10px_28px_rgba(37,99,235,0.65)] border border-sky-300/50 flex items-center gap-2.5">
       <span class="text-lg">💻</span>
       <span>KafeOS Laptopu Aç</span>
+    </button>
+  </div>
+
+  <div id="bank-prompt-wrap" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
+    <button id="btn-open-bank-prompt" class="btn-press px-5 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 text-white font-bold text-sm shadow-[0_10px_28px_rgba(8,145,178,0.55)] border border-cyan-200/50 flex items-center gap-2.5">
+      <span class="text-lg">🏦</span>
+      <span>KafeBank'ı Aç</span>
     </button>
   </div>
 
@@ -311,7 +318,7 @@
       </div>
 
       <div id="eod-note" class="text-[11px] text-slate-300 bg-slate-900/70 rounded-xl p-2.5 border border-slate-800">
-        Faturalar ve ödenebilen kredi faizi tahsil edilir. Ödenemeyen faiz borca ekli kalır.
+        Kredi faizi KafeBank ATM'den ödenir. Gün sonunda ödenmeyen faiz kredi borcuna eklenir.
       </div>
 
       <button id="btn-next-day" class="btn-press w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-sm shadow-lg">
@@ -594,6 +601,12 @@ const DAILY_GOALS = [
   { id: 'g_room2', title: '2. Salonu Aç', desc: 'E-Spor Turnuva Arenası bölmesini aç.', check: s => s.rooms.esportsRoom, rewardBank: 1800, rewardI: 2 }
 ];
 
+const ROOM_ATTENDANT_DEFS = [
+  { roomId: 'main', name: '1. Salon Görevlisi', roomName: 'Ana Salon', hireCost: 700, reqLvl: 1, wagePerMin: 18, shirt: 0xf97316, home: new THREE.Vector3(0.2, 0, 5.2) },
+  { roomId: 'esportsRoom', name: '2. Salon Görevlisi', roomName: 'E-Spor Salonu', hireCost: 4200, reqLvl: 4, wagePerMin: 35, shirt: 0x38bdf8, home: new THREE.Vector3(-5.5, 0, 1.4) },
+  { roomId: 'vipRoom', name: '3. Salon Görevlisi', roomName: 'VIP Salonu', hireCost: 14500, reqLvl: 6, wagePerMin: 55, shirt: 0xc084fc, home: new THREE.Vector3(5.5, 0, 1.4) }
+];
+
 // --- VARSAYILAN OYUN DURUMU ---
 function createDefaultState() {
   return {
@@ -620,8 +633,14 @@ function createDefaultState() {
       packageId: null,
       title: '',
       remainingDebt: 0,
+      accruedInterest: 0,
       installmentAmount: 0,
       interestTimer: 40
+    },
+    roomStaff: {
+      main: true,
+      esportsRoom: false,
+      vipRoom: false
     },
     staff: {
       collector: { hired: false, level: 1, maxLevel: 15, hireCost: 450, reqLvl: 1, wagePerMin: 25, shirt: 0x059669, roleName: 'Para Toplayıcı', desc: 'Masalardaki nakit yığınlarını toplayıp sana (patrona) getirir.' },
@@ -658,22 +677,22 @@ function createDefaultState() {
       { id: 'metaverse', name: 'Kuantum & Metaverse Merkezi', desc: 'Nihai teknoloji lisansı! Tüm gelir ve XP kazancını %65 artırır.', icon: '🌌', cost: 5000000, reqLevel: 25, unlocked: false }
     ],
     buffs: [
-      { id: 'customerRate', name: 'Müşteri Akını', desc: 'Sokaktan kafeye giren müşteri sıklığını artırır.', icon: '👥', level: 0, maxLevel: 25, baseICost: 1, costStep: 1, bonusPerLevel: 10 },
-      { id: 'cashMult', name: 'Nakit Çarpanı', desc: 'Müşterilerin masaya bıraktığı nakit tutarını artırır.', icon: '💵', level: 0, maxLevel: 30, baseICost: 1, costStep: 2, bonusPerLevel: 14 },
-      { id: 'xpMult', name: 'XP & Tecrübe Çarpanı', desc: 'Daha hızlı seviye atlayıp İ maddesi kazanmanı sağlar.', icon: '⭐', level: 0, maxLevel: 25, baseICost: 2, costStep: 2, bonusPerLevel: 15 },
-      { id: 'moveSpeed', name: 'Patron Çevikliği', desc: 'Patronun yürüme ve nakit/çöp toplama hızını artırır.', icon: '⚡', level: 0, maxLevel: 15, baseICost: 1, costStep: 1, bonusPerLevel: 9 },
-      { id: 'sessionSpeed', name: 'Hızlı Oturum Döngüsü', desc: 'Müşterilerin oyun süresini kısaltarak masaları hızlandırır.', icon: '⏱️', level: 0, maxLevel: 20, baseICost: 2, costStep: 2, bonusPerLevel: 7 },
-      { id: 'vipTip', name: 'Cömert Bahşiş Şansı', desc: 'Müşterilerin oturum sonunda ekstra bahşiş bırakmasını sağlar.', icon: '🪙', level: 0, maxLevel: 25, baseICost: 1, costStep: 2, bonusPerLevel: 12 },
-      { id: 'pcMastery', name: 'PC Donanım Ustalığı', desc: 'Sadece Bilgisayar istasyonlarının gelirini ekstra artırır.', icon: '🖥️', level: 0, maxLevel: 25, baseICost: 2, costStep: 2, bonusPerLevel: 16 },
-      { id: 'arcadeMastery', name: 'Atari & Retro Tutkusu', desc: 'Atari kabinlerinin jeton ve nakit gelirini artırır.', icon: '🕹️', level: 0, maxLevel: 20, baseICost: 2, costStep: 2, bonusPerLevel: 18 },
-      { id: 'psMastery', name: 'Konsol VIP Konforu', desc: 'PlayStation VIP köşelerinin saatlik ücretini artırır.', icon: '🎮', level: 0, maxLevel: 20, baseICost: 3, costStep: 2, bonusPerLevel: 18 },
-      { id: 'vrMastery', name: 'VR İmmersiyon Gücü', desc: 'VR Arena istasyonlarının gelirini katlar.', icon: '🥽', level: 0, maxLevel: 20, baseICost: 3, costStep: 3, bonusPerLevel: 20 },
-      { id: 'bankInterest', name: 'KafeBank Nakit Primi', desc: 'Laptop üzerinden karta nakit yatırırken ekstra bonus para verir.', icon: '🏦', level: 0, maxLevel: 20, baseICost: 2, costStep: 2, bonusPerLevel: 8 },
-      { id: 'discount', name: 'Tedarikçi İndirimi', desc: 'Tüm donanım ve yükseltme maliyetlerini düşürür.', icon: '🏷️', level: 0, maxLevel: 15, baseICost: 3, costStep: 3, bonusPerLevel: 3 },
-      { id: 'drinkSales', name: 'Enerji İçeceği Satışı', desc: 'Her müşteri masaya ekstra içecek parası bırakır.', icon: '⚡', level: 0, maxLevel: 25, baseICost: 1, costStep: 2, bonusPerLevel: 11 },
-      { id: 'adCampaign', name: 'Sosyal Medya Reklamı', desc: 'Hem müşteri geliş hızını hem nakit gelirini artırır.', icon: '📢', level: 0, maxLevel: 20, baseICost: 2, costStep: 2, bonusPerLevel: 10 },
-      { id: 'depositXp', name: 'Finansal Zeka XP', desc: 'Banka kartına para yatırırken kazanılan XP miktarını artırır.', icon: '📈', level: 0, maxLevel: 15, baseICost: 2, costStep: 2, bonusPerLevel: 25 },
-      { id: 'luckyI', name: 'Şanslı İ Madeni', desc: 'Müşteri oturumu bittiğinde anında +1 İ maddesi kazanma şansı verir.', icon: '🔮', level: 0, maxLevel: 15, baseICost: 4, costStep: 4, bonusPerLevel: 2 }
+      { id: 'customerRate', name: 'Müşteri Akını', desc: 'Sokaktan kafeye giren müşteri sıklığını artırır.', icon: '👥', level: 0, maxLevel: 100, baseICost: 1, costStep: 1, bonusPerLevel: 1 },
+      { id: 'cashMult', name: 'Nakit Çarpanı', desc: 'Müşterilerin masaya bıraktığı nakit tutarını artırır.', icon: '💵', level: 0, maxLevel: 100, baseICost: 1, costStep: 2, bonusPerLevel: 1 },
+      { id: 'xpMult', name: 'XP & Tecrübe Çarpanı', desc: 'Daha hızlı seviye atlayıp İ maddesi kazanmanı sağlar.', icon: '⭐', level: 0, maxLevel: 100, baseICost: 2, costStep: 2, bonusPerLevel: 1 },
+      { id: 'moveSpeed', name: 'Patron Çevikliği', desc: 'Patronun yürüme ve nakit/çöp toplama hızını artırır.', icon: '⚡', level: 0, maxLevel: 100, baseICost: 1, costStep: 1, bonusPerLevel: 1 },
+      { id: 'sessionSpeed', name: 'Hızlı Oturum Döngüsü', desc: 'Müşterilerin oyun süresini kısaltarak masaları hızlandırır.', icon: '⏱️', level: 0, maxLevel: 100, baseICost: 2, costStep: 2, bonusPerLevel: 1 },
+      { id: 'vipTip', name: 'Cömert Bahşiş Şansı', desc: 'Müşterilerin oturum sonunda ekstra bahşiş bırakmasını sağlar.', icon: '🪙', level: 0, maxLevel: 100, baseICost: 1, costStep: 2, bonusPerLevel: 1 },
+      { id: 'pcMastery', name: 'PC Donanım Ustalığı', desc: 'Sadece Bilgisayar istasyonlarının gelirini ekstra artırır.', icon: '🖥️', level: 0, maxLevel: 100, baseICost: 2, costStep: 2, bonusPerLevel: 1 },
+      { id: 'arcadeMastery', name: 'Atari & Retro Tutkusu', desc: 'Atari kabinlerinin jeton ve nakit gelirini artırır.', icon: '🕹️', level: 0, maxLevel: 100, baseICost: 2, costStep: 2, bonusPerLevel: 1 },
+      { id: 'psMastery', name: 'Konsol VIP Konforu', desc: 'PlayStation VIP köşelerinin saatlik ücretini artırır.', icon: '🎮', level: 0, maxLevel: 100, baseICost: 3, costStep: 2, bonusPerLevel: 1 },
+      { id: 'vrMastery', name: 'VR İmmersiyon Gücü', desc: 'VR Arena istasyonlarının gelirini katlar.', icon: '🥽', level: 0, maxLevel: 100, baseICost: 3, costStep: 3, bonusPerLevel: 1 },
+      { id: 'bankInterest', name: 'KafeBank Nakit Primi', desc: 'Bankamatikte nakit yatırırken ekstra bonus para verir.', icon: '🏦', level: 0, maxLevel: 100, baseICost: 2, costStep: 2, bonusPerLevel: 1 },
+      { id: 'discount', name: 'Tedarikçi İndirimi', desc: 'Tüm donanım ve yükseltme maliyetlerini düşürür.', icon: '🏷️', level: 0, maxLevel: 100, baseICost: 3, costStep: 3, bonusPerLevel: 1 },
+      { id: 'drinkSales', name: 'Enerji İçeceği Satışı', desc: 'Her müşteri masaya ekstra içecek parası bırakır.', icon: '⚡', level: 0, maxLevel: 100, baseICost: 1, costStep: 2, bonusPerLevel: 1 },
+      { id: 'adCampaign', name: 'Sosyal Medya Reklamı', desc: 'Hem müşteri geliş hızını hem nakit gelirini artırır.', icon: '📢', level: 0, maxLevel: 100, baseICost: 2, costStep: 2, bonusPerLevel: 1 },
+      { id: 'depositXp', name: 'Finansal Zeka XP', desc: 'Banka kartına para yatırırken kazanılan XP miktarını artırır.', icon: '📈', level: 0, maxLevel: 100, baseICost: 2, costStep: 2, bonusPerLevel: 1 },
+      { id: 'luckyI', name: 'Şanslı İ Madeni', desc: 'Müşteri oturumu bittiğinde anında +1 İ maddesi kazanma şansı verir.', icon: '🔮', level: 0, maxLevel: 100, baseICost: 4, costStep: 4, bonusPerLevel: 1 }
     ],
     rooms: {
       main: true,
@@ -709,6 +728,8 @@ function loadGame() {
     if (Array.isArray(saved.dayHistory)) state.dayHistory = saved.dayHistory.slice(0, 10);
     if (Array.isArray(saved.claimedGoals)) state.claimedGoals = saved.claimedGoals;
     if (saved.loan) Object.assign(state.loan, saved.loan);
+    state.loan.accruedInterest = state.loan.accruedInterest || 0;
+    if (saved.roomStaff) Object.assign(state.roomStaff, saved.roomStaff);
     if (saved.staff) {
       Object.keys(state.staff).forEach(k => {
         if (saved.staff[k]) {
@@ -1504,6 +1525,34 @@ laptopRing.rotation.x = -Math.PI / 2;
 laptopRing.position.set(laptopZonePos.x, 0.03, laptopZonePos.z);
 scene.add(laptopRing);
 
+const bankZonePos = new THREE.Vector3(-1.9, 0, 10.2);
+const bankAtmGroup = new THREE.Group();
+bankAtmGroup.position.copy(bankZonePos);
+bankAtmGroup.rotation.y = Math.PI;
+scene.add(bankAtmGroup);
+const bankAtmBase = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.16, 0.72), matPBR(0x0f172a, 0.35, 0.55));
+bankAtmBase.position.y = 0.08;
+bankAtmBase.castShadow = true;
+bankAtmGroup.add(bankAtmBase);
+const bankAtmBody = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.55, 0.56), matPBR(0x172554, 0.32, 0.45));
+bankAtmBody.position.y = 0.92;
+bankAtmBody.castShadow = true;
+bankAtmBody.receiveShadow = true;
+bankAtmGroup.add(bankAtmBody);
+const bankAtmScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), matPBR(0xffffff, 0.18, 0.1, null, 0x38bdf8, 1.1));
+bankAtmScreen.position.set(0, 1.35, 0.286);
+bankAtmGroup.add(bankAtmScreen);
+const bankAtmSlot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.055, 0.025), matPBR(0x020617, 0.25, 0.2, null, 0x0ea5e9, 0.55));
+bankAtmSlot.position.set(0, 0.95, 0.29);
+bankAtmGroup.add(bankAtmSlot);
+const bankAtmLed = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.045, 0.58), matPBR(0x38bdf8, 0.2, 0.45, null, 0x38bdf8, 0.8));
+bankAtmLed.position.y = 1.73;
+bankAtmGroup.add(bankAtmLed);
+const bankRing = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.96, 32), new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide }));
+bankRing.rotation.x = -Math.PI / 2;
+bankRing.position.set(bankZonePos.x, 0.035, bankZonePos.z);
+scene.add(bankRing);
+
 // --- 3D İSTASYON MODELLERİ (RGB MOUSEPAD, KLAVYE, KULAKLIK STANDI DETAYLI) ---
 const animatedFans = [];
 
@@ -1511,8 +1560,9 @@ function buildPCStationMesh(level) {
   const g = new THREE.Group();
   const isPro = level >= 6;
   const isElite = level >= 15;
+  const isQuantum = level >= 25;
 
-  const deskMat = isElite ? matPBR(0x1c1917, 0.3, 0.45) : matPBR(0x27272a, 0.45, 0.3);
+  const deskMat = isQuantum ? matPBR(0x082f49, 0.24, 0.72) : isElite ? matPBR(0x1c1917, 0.3, 0.45) : matPBR(0x27272a, 0.45, 0.3);
   const desk = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 1.0), deskMat);
   desk.position.y = 0.82;
   desk.castShadow = true;
@@ -1527,7 +1577,7 @@ function buildPCStationMesh(level) {
   });
 
   // RGB Mousepad & Klavye-Mouse
-  const padCol = isElite ? 0xf59e0b : isPro ? 0xc084fc : 0x38bdf8;
+  const padCol = isQuantum ? 0x22d3ee : isElite ? 0xf59e0b : isPro ? 0xc084fc : 0x38bdf8;
   const mousepad = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.015, 0.36), matPBR(0x0f172a, 0.5, 0.2, null, padCol, 0.35));
   mousepad.position.set(-0.15, 0.878, 0.22);
   g.add(mousepad);
@@ -1706,6 +1756,11 @@ const laptopLabelEl = document.createElement('div');
 laptopLabelEl.className = 'absolute -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-xl bg-slate-900/90 border border-sky-400/60 text-sky-200 text-[10px] font-bold whitespace-nowrap shadow-lg';
 laptopLabelEl.textContent = '💻 Yönetim Laptopu (KafeOS)';
 worldLabelsContainer.appendChild(laptopLabelEl);
+
+const bankLabelEl = document.createElement('div');
+bankLabelEl.className = 'absolute -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-xl bg-slate-900/90 border border-cyan-400/60 text-cyan-200 text-[10px] font-bold whitespace-nowrap shadow-lg';
+bankLabelEl.textContent = '🏦 KafeBank ATM • Kredi & Nakit';
+worldLabelsContainer.appendChild(bankLabelEl);
 
 stations.forEach(st => {
   st.level = state.stationLevels[st.id] ?? 0;
@@ -1917,7 +1972,8 @@ const playerState = {
   walkTime: 0,
   lastDisplayedBills: -1,
   nearLaptop: false,
-  laptopAutoOpenedThisVisit: false
+  laptopAutoOpenedThisVisit: false,
+  nearBank: false
 };
 bossChar.grp.position.copy(playerState.pos);
 
@@ -1955,6 +2011,9 @@ function getEstimatedDailyWages() {
   let total = 0;
   Object.values(state.staff).forEach(s => {
     if (s.hired) total += Math.round(s.wagePerMin * 2.2 * (1 + (s.level - 1) * 0.18));
+  });
+  ROOM_ATTENDANT_DEFS.forEach(def => {
+    if (state.roomStaff[def.roomId]) total += Math.round(def.wagePerMin * 2.2);
   });
   return total;
 }
@@ -2051,18 +2110,10 @@ function triggerEndOfDay() {
   if (bills > 0) addTransaction(`${state.day}. Gün Elektrik/İnternet`, `-${formatMoney(bills)}`, 'out');
   if (wages > 0) addTransaction(`${state.day}. Gün Ekip Maaşları`, `-${formatMoney(wages)}`, 'out');
 
-  // Faiz borca eklendiği için, gün sonunda ödenen kısmı bakiyeden tahsil et
-  // ve borçtan düş. Ödenemeyen tutar borçta kalır.
-  const loanPayment = Math.min(state.loan.remainingDebt, loanExp);
-  if (loanPayment > 0) {
-    const fromBank = Math.min(state.bank, loanPayment);
-    state.bank -= fromBank;
-    const fromCash = Math.min(state.cash, loanPayment - fromBank);
-    state.cash -= fromCash;
-    const paid = fromBank + fromCash;
-    state.loan.remainingDebt = Math.max(0, state.loan.remainingDebt - paid);
-    if (state.loan.remainingDebt === 0) state.loan.active = false;
-    if (paid > 0) addTransaction(`${state.day}. Gün Kredi Faizi`, `-${formatMoney(paid)}`, 'out');
+  const unpaidInterest = Math.max(0, Math.round(state.loan.accruedInterest || 0));
+  if (state.loan.active && unpaidInterest > 0) {
+    state.loan.remainingDebt += unpaidInterest;
+    state.loan.accruedInterest = 0;
   }
 
   state.dayHistory.unshift({
@@ -2127,6 +2178,8 @@ function getStaffSpeed(key) {
   return 4.6 + (s.level - 1) * 0.55;
 }
 
+const roomStaffActors = {};
+
 function syncStaffVisuals() {
   Object.keys(state.staff).forEach(key => {
     const info = state.staff[key];
@@ -2141,6 +2194,20 @@ function syncStaffVisuals() {
   });
 }
 syncStaffVisuals();
+
+function syncRoomStaffVisuals() {
+  ROOM_ATTENDANT_DEFS.forEach(def => {
+    if (state.roomStaff[def.roomId] && !roomStaffActors[def.roomId]) {
+      const charObj = createHumanCharacter(def.shirt, 0x1e293b, 0x18181b, false);
+      charObj.grp.position.copy(def.home);
+      roomStaffActors[def.roomId] = { roomId: def.roomId, charObj, walkTime: 0, carriedCash: 0 };
+    } else if (!state.roomStaff[def.roomId] && roomStaffActors[def.roomId]) {
+      scene.remove(roomStaffActors[def.roomId].charObj.grp);
+      delete roomStaffActors[def.roomId];
+    }
+  });
+}
+syncRoomStaffVisuals();
 
 function animateCharWalk(actorObj, dx, dz, speed, dt) {
   const grp = actorObj.charObj.grp;
@@ -2183,7 +2250,7 @@ function updateStaff(dt) {
         saveGame();
       }
     } else {
-      const pileStation = stations.find(s => s.cashPile > 0);
+      const pileStation = stations.find(s => s.cashPile > 0 && !state.roomStaff[s.reqRoom]);
       if (pileStation) {
         const dist = animateCharWalk(act, pileStation.cashX - grp.position.x, pileStation.cashZ - grp.position.z, speed, dt);
         if (dist < 0.85) {
@@ -2250,25 +2317,71 @@ function updateStaff(dt) {
   }
 }
 
+function updateRoomStaff(dt) {
+  if (isEndOfDayModalOpen) return;
+  ROOM_ATTENDANT_DEFS.forEach(def => {
+    const act = roomStaffActors[def.roomId];
+    if (!state.roomStaff[def.roomId] || !act) return;
+    const grp = act.charObj.grp;
+
+    if (act.carriedCash > 0) {
+      const dist = animateCharWalk(act, def.home.x - grp.position.x, def.home.z - grp.position.z, 3.8, dt);
+      if (dist < 1.0) {
+        state.cash += act.carriedCash;
+        act.carriedCash = 0;
+        updateBossBackCashVisual();
+        sfx.cash();
+        spawn3DParticleBurst(def.home, 0x10b981, 5);
+        saveGame();
+      }
+      return;
+    }
+
+    let target = null;
+    let targetDistance = Infinity;
+    stations.forEach(st => {
+      if (st.reqRoom !== def.roomId || st.level <= 0 || st.cashPile <= 0) return;
+      const dist = Math.hypot(st.cashX - grp.position.x, st.cashZ - grp.position.z);
+      if (dist < targetDistance) {
+        target = st;
+        targetDistance = dist;
+      }
+    });
+
+    if (target) {
+      const dist = animateCharWalk(act, target.cashX - grp.position.x, target.cashZ - grp.position.z, 3.8, dt);
+      if (dist < 0.9) {
+        act.carriedCash = target.cashPile;
+        target.cashPile = 0;
+        rebuildCashPileVisual(target);
+      }
+    } else {
+      animateCharWalk(act, def.home.x - grp.position.x, def.home.z - grp.position.z, 2.8, dt);
+    }
+  });
+}
+
 // =========================================================================
 // KREDİ VADE / FAİZ SİSTEMİ
 // =========================================================================
 function updateLoanSystem(dt) {
   if (isEndOfDayModalOpen) return;
-  if (!state.loan.active || state.loan.remainingDebt <= 0) {
+  if (!state.loan.active || (state.loan.remainingDebt <= 0 && !(state.loan.accruedInterest > 0))) {
     state.loan.active = false;
     state.loan.remainingDebt = 0;
     return;
   }
+  if (state.loan.remainingDebt <= 0) return;
 
   state.loan.interestTimer -= dt;
   if (state.loan.interestTimer <= 0) {
     state.loan.interestTimer = 40;
     const penalty = Math.max(15, Math.round(state.loan.remainingDebt * 0.05));
-    state.loan.remainingDebt += penalty;
+    state.loan.accruedInterest = (state.loan.accruedInterest || 0) + penalty;
     state.dailyStats.loanInterest += penalty;
     showToast(`🏦 Kredi dönem faizi işledi (+${formatMoney(penalty)})`, 'bg-amber-700/95 border-amber-300');
     saveGame();
+    if (activeOSTab === 'bank' && !document.getElementById('laptop-modal').classList.contains('hidden')) renderLaptopOS();
   }
 }
 
@@ -2317,6 +2430,23 @@ function getStationUpgradeCost(st) {
   return Math.round(st.baseCost * Math.pow(1.68, st.level) * discount);
 }
 
+const PC_HARDWARE_TIERS = [
+  { level: 1, name: 'Standart PC' },
+  { level: 3, name: 'Oyuncu PC' },
+  { level: 6, name: 'E-Spor Pro PC' },
+  { level: 12, name: 'Yayıncı 3 Ekranlı PC' },
+  { level: 18, name: 'AI Süper Bilgisayar' },
+  { level: 25, name: 'Kuantum İş İstasyonu' }
+];
+
+function getPCHardwareTier(level) {
+  return [...PC_HARDWARE_TIERS].reverse().find(tier => level >= tier.level)?.name || 'Kurulum bekliyor';
+}
+
+function getNextPCHardwareTier(level) {
+  return PC_HARDWARE_TIERS.find(tier => tier.level > level) || null;
+}
+
 function getStationRequiredLevel(st) {
   return st.reqLvl + Math.floor(st.level * 0.75);
 }
@@ -2349,7 +2479,7 @@ function getStationIncome(st) {
   const eventMult = activeEvent ? activeEvent.multCash : 1;
 
   const globalBuffs = getBuffMultiplier('cashMult') * getBuffMultiplier('vipTip') * getBuffMultiplier('drinkSales') * getBuffMultiplier('adCampaign');
-  return Math.round(st.baseIncome * lvlMult * licBonus * typeMastery * globalBuffs * hygieneMult * techMult * baristaMult * wearPenalty * eventMult);
+  return Math.round(st.baseIncome * lvlMult * licBonus * typeMastery * globalBuffs * hygieneMult * techMult * baristaMult * wearPenalty * eventMult * 0.7);
 }
 
 function getStationXp(st) {
@@ -2717,6 +2847,11 @@ function updatePlayer(dt) {
     nextZ = playerState.pos.z;
   }
 
+  if (Math.abs(nextX - bankZonePos.x) < 0.58 && Math.abs(nextZ - bankZonePos.z) < 0.62) {
+    nextX = playerState.pos.x;
+    nextZ = playerState.pos.z;
+  }
+
   // Kurulmuş istasyon gövdeleriyle yumuşak çarpışma
   for (let i = 0; i < stations.length; i++) {
     const st = stations[i];
@@ -2760,7 +2895,7 @@ function updatePlayer(dt) {
         rebuildCashPileVisual(st);
         sfx.cash();
         spawn3DParticleBurst(st.cashGroup.position, 0x34d399, 10);
-        showToast(`💵 +${formatMoney(collected)} Nakit toplandı! Laptopa gidip kartına yatır.`, 'bg-emerald-700/95 border-emerald-400');
+        showToast(`💵 +${formatMoney(collected)} Nakit toplandı! KafeBank ATM'sinden karta yatır.`, 'bg-emerald-700/95 border-emerald-400');
         saveGame();
       }
     }
@@ -2777,6 +2912,7 @@ function updatePlayer(dt) {
 
   const lapDist = Math.hypot(playerState.pos.x - laptopZonePos.x, playerState.pos.z - laptopZonePos.z);
   laptopRing.scale.setScalar(1 + Math.sin(Date.now() * 0.006) * 0.06);
+  bankRing.scale.setScalar(1 + Math.sin(Date.now() * 0.006 + 1) * 0.05);
 
   if (lapDist < 1.3) {
     playerState.nearLaptop = true;
@@ -2787,13 +2923,17 @@ function updatePlayer(dt) {
       mouseDown = false;
       joystick.dx = 0;
       joystick.dy = 0;
-      openLaptopOS(state.cash > 0 ? 'bank' : 'overview');
+      openLaptopOS('overview');
     }
   } else {
     playerState.nearLaptop = false;
     playerState.laptopAutoOpenedThisVisit = false;
     document.getElementById('laptop-prompt-wrap').classList.add('hidden');
   }
+
+  const bankDist = Math.hypot(playerState.pos.x - bankZonePos.x, playerState.pos.z - bankZonePos.z);
+  playerState.nearBank = bankDist < 1.55;
+  document.getElementById('bank-prompt-wrap').classList.toggle('hidden', !playerState.nearBank);
 
   updateBossBackCashVisual();
 }
@@ -2815,11 +2955,12 @@ function closeLaptopOS() {
 }
 
 function renderLaptopOS() {
+  if (!playerState.nearBank && activeOSTab === 'bank') activeOSTab = 'overview';
   document.getElementById('os-cash').textContent = formatMoney(state.cash);
   document.getElementById('os-bank').textContent = formatMoney(state.bank);
   document.getElementById('os-i').textContent = state.iToken;
   document.getElementById('os-lvl').textContent = state.level;
-  document.getElementById('os-cafe-title').textContent = state.cafeName;
+  document.getElementById('os-cafe-title').textContent = activeOSTab === 'bank' ? 'KAFEBANK ATM' : state.cafeName;
   document.getElementById('os-day-badge').textContent = `Gün ${state.day}`;
 
   document.getElementById('tab-badge-bank').classList.toggle('hidden', state.cash <= 0 && !state.loan.active);
@@ -2836,6 +2977,7 @@ function renderLaptopOS() {
     } else {
       btn.className = 'os-tab-btn btn-press py-1.5 px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold bg-slate-800/80 text-slate-300 relative';
     }
+    if (tab === 'bank' && !playerState.nearBank) btn.classList.add('hidden');
   });
 
   const container = document.getElementById('os-content');
@@ -2938,6 +3080,9 @@ function renderLaptopOS() {
   // 1. SEKME: KAFEBANK & KREDİ SİSTEMİ
   else if (activeOSTab === 'bank') {
     const hasCash = state.cash > 0;
+    const accruedInterest = Math.max(0, Math.round(state.loan.accruedInterest || 0));
+    const totalLoanBalance = state.loan.remainingDebt + accruedInterest;
+    const installmentDue = Math.min(totalLoanBalance, state.loan.installmentAmount);
     container.innerHTML = `
       <div class="rounded-2xl p-3.5 bg-gradient-to-br from-sky-600 via-blue-700 to-indigo-900 border border-sky-300/30 shadow-xl text-white">
         <div class="flex justify-between items-start">
@@ -2948,28 +3093,28 @@ function renderLaptopOS() {
           <div class="text-2xl">💳</div>
         </div>
         <div class="mt-3 flex justify-between items-center text-[11px] font-mono text-sky-100/90">
-          <span>Aktif Kredi Borcu: <strong class="text-amber-300">${formatMoney(state.loan.remainingDebt)}</strong></span>
+          <span>Toplam Kredi Borcu: <strong class="text-amber-300">${formatMoney(totalLoanBalance)}</strong></span>
           <span class="px-2 py-0.5 rounded bg-white/15 text-[10px] font-sans font-bold">TEMASSIZ AKTİF</span>
         </div>
       </div>
 
       <div class="p-3 rounded-2xl bg-slate-900/90 border border-emerald-500/35 flex items-center justify-between gap-2">
         <div>
-          <div class="text-[11px] text-slate-400">Cebindeki / Sırtındaki Nakit</div>
+          <div class="text-[11px] text-slate-400">ATM'ye yatırılacak nakit</div>
           <div class="text-base font-extrabold text-emerald-400 font-mono">${formatMoney(state.cash)}</div>
         </div>
         <button id="btn-deposit-cash" class="btn-press px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 ${
           hasCash ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg' : 'bg-slate-800 text-slate-500'
         }">
           <span>📥</span>
-          <span>Nakiti Karta Yatır</span>
+          <span>ATM'den Karta Yatır</span>
         </button>
       </div>
 
       <div class="p-3 rounded-2xl bg-slate-900/95 border border-amber-500/40 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">🏦 KafeBank Kredi Sistemi</span>
-          ${state.loan.active ? `<span class="text-[10px] font-mono text-amber-200">Faiz Süresi: ${Math.ceil(state.loan.interestTimer)}sn</span>` : `<span class="text-[10px] text-emerald-300 font-bold">Kredi Limiti Açık</span>`}
+          ${state.loan.active ? `<span class="text-[10px] font-mono text-amber-200">Yeni faiz: ${Math.ceil(state.loan.interestTimer)}sn</span>` : `<span class="text-[10px] text-emerald-300 font-bold">Kredi Limiti Açık</span>`}
         </div>
 
         ${
@@ -2978,11 +3123,15 @@ function renderLaptopOS() {
               <div class="p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/30 flex flex-col gap-2 text-xs">
                 <div class="flex justify-between text-slate-200">
                   <span>Paket: <strong>${state.loan.title}</strong></span>
-                  <span class="font-mono font-bold text-amber-300">Kalan: ${formatMoney(state.loan.remainingDebt)}</span>
+                  <span class="font-mono font-bold text-amber-300">Toplam borç: ${formatMoney(totalLoanBalance)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-black/20 px-2 py-1.5">
+                  <span class="text-slate-300">Ödenmemiş faiz: <strong class="text-rose-300 font-mono">${formatMoney(accruedInterest)}</strong></span>
+                  <button id="btn-pay-interest" class="btn-press px-2.5 py-1.5 rounded-lg bg-rose-500 text-slate-950 font-bold text-[10px]" ${accruedInterest <= 0 ? 'disabled' : ''}>Faizi Öde</button>
                 </div>
                 <div class="flex gap-2">
                   <button id="btn-pay-installment" class="btn-press flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">
-                    Taksit Öde (💳 ${formatMoney(Math.min(state.loan.remainingDebt, state.loan.installmentAmount))})
+                    Taksit Öde (💳 ${formatMoney(installmentDue)})
                   </button>
                   <button id="btn-pay-all-loan" class="btn-press px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">
                     Tümünü Kapat
@@ -3028,6 +3177,7 @@ function renderLaptopOS() {
     const depBtn = document.getElementById('btn-deposit-cash');
     if (depBtn) {
       depBtn.addEventListener('click', () => {
+        if (!playerState.nearBank) return;
         if (state.cash <= 0) {
           sfx.error();
           showToast('⚠️ Üzerinde yatırılacak nakit yok!', 'bg-rose-700/95 border-rose-400');
@@ -3038,12 +3188,12 @@ function renderLaptopOS() {
         const totalDeposit = rawAmount + interestBonus;
         state.cash = 0;
         state.bank += totalDeposit;
-        addTransaction(interestBonus > 0 ? `Nakit Yatırma (+${formatMoney(interestBonus)} Prim)` : 'Laptop Nakit Yatırma', `+${formatMoney(totalDeposit)}`, 'in');
+        addTransaction(interestBonus > 0 ? `ATM Nakit Yatırma (+${formatMoney(interestBonus)} Prim)` : 'KafeBank ATM Nakit Yatırma', `+${formatMoney(totalDeposit)}`, 'in');
         const bonusXp = Math.max(4, Math.round((rawAmount / 45) * getBuffMultiplier('xpMult') * getBuffMultiplier('depositXp')));
-        addXp(bonusXp, laptopZonePos);
+        addXp(bonusXp, bankZonePos);
         sfx.deposit();
-        spawn3DParticleBurst(laptopZonePos, 0x38bdf8, 16);
-        showToast(`💳 +${formatMoney(totalDeposit)} Banka Kartına aktarıldı!`, 'bg-sky-700/95 border-sky-400');
+        spawn3DParticleBurst(bankZonePos, 0x38bdf8, 16);
+        showToast(`🏦 +${formatMoney(totalDeposit)} KafeBank hesabına yatırıldı!`, 'bg-sky-700/95 border-sky-400');
         updateBossBackCashVisual();
         renderLaptopOS();
         updateHUD();
@@ -3052,6 +3202,7 @@ function renderLaptopOS() {
 
     document.querySelectorAll('.take-loan-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (!playerState.nearBank) return;
         if (state.loan.active) {
           sfx.error();
           showToast('⚠️ Zaten aktif bir kredin var!', 'bg-rose-700/95 border-rose-400');
@@ -3069,6 +3220,7 @@ function renderLaptopOS() {
           packageId: pkg.id,
           title: pkg.title,
           remainingDebt: pkg.totalRepay,
+          accruedInterest: 0,
           installmentAmount: pkg.installment,
           interestTimer: 40
         };
@@ -3081,19 +3233,45 @@ function renderLaptopOS() {
       });
     });
 
+    const payInterestBtn = document.getElementById('btn-pay-interest');
+    if (payInterestBtn) {
+      payInterestBtn.addEventListener('click', () => {
+        if (!playerState.nearBank) return;
+        const interestAmount = Math.max(0, Math.round(state.loan.accruedInterest || 0));
+        if (interestAmount <= 0) return;
+        if (state.bank < interestAmount) {
+          sfx.error();
+          showToast(`⚠️ Faizi ödemek için 💳 ${formatMoney(interestAmount)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= interestAmount;
+        state.loan.accruedInterest = 0;
+        addTransaction('KafeBank Kredi Faizi Ödemesi', `-${formatMoney(interestAmount)}`, 'out');
+        sfx.deposit();
+        saveGame();
+        showToast(`🏦 ${formatMoney(interestAmount)} kredi faizi KafeBank'tan ödendi.`, 'bg-sky-600/95 border-sky-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    }
+
     const payInstBtn = document.getElementById('btn-pay-installment');
     if (payInstBtn) {
       payInstBtn.addEventListener('click', () => {
-        const payAmt = Math.min(state.loan.remainingDebt, state.loan.installmentAmount);
+        if (!playerState.nearBank) return;
+        const totalDebt = state.loan.remainingDebt + Math.max(0, state.loan.accruedInterest || 0);
+        const payAmt = Math.min(totalDebt, state.loan.installmentAmount);
         if (state.bank < payAmt) {
           sfx.error();
           showToast('⚠️ Taksit ödemek için kartında yeterli bakiye yok!', 'bg-rose-700/95 border-rose-400');
           return;
         }
         state.bank -= payAmt;
-        state.loan.remainingDebt -= payAmt;
+        const interestPaid = Math.min(state.loan.accruedInterest || 0, payAmt);
+        state.loan.accruedInterest = Math.max(0, (state.loan.accruedInterest || 0) - interestPaid);
+        state.loan.remainingDebt = Math.max(0, state.loan.remainingDebt - (payAmt - interestPaid));
         addTransaction('Kredi Taksit Ödemesi', `-${formatMoney(payAmt)}`, 'out');
-        if (state.loan.remainingDebt <= 0) {
+        if (state.loan.remainingDebt <= 0 && state.loan.accruedInterest <= 0) {
           state.loan.active = false;
           state.loan.remainingDebt = 0;
           showToast('🎉 Kredi borcunu tamamen kapattın!', 'bg-emerald-600/95 border-emerald-300');
@@ -3110,7 +3288,8 @@ function renderLaptopOS() {
     const payAllBtn = document.getElementById('btn-pay-all-loan');
     if (payAllBtn) {
       payAllBtn.addEventListener('click', () => {
-        const total = state.loan.remainingDebt;
+        if (!playerState.nearBank) return;
+        const total = state.loan.remainingDebt + Math.max(0, state.loan.accruedInterest || 0);
         if (state.bank < total) {
           sfx.error();
           showToast(`⚠️ Borcu kapatmak için 💳 ${formatMoney(total)} gerekli!`, 'bg-rose-700/95 border-rose-400');
@@ -3119,6 +3298,7 @@ function renderLaptopOS() {
         state.bank -= total;
         state.loan.active = false;
         state.loan.remainingDebt = 0;
+        state.loan.accruedInterest = 0;
         addTransaction('Kredi Toplu Kapatma', `-${formatMoney(total)}`, 'out');
         sfx.deposit();
         saveGame();
@@ -3230,6 +3410,55 @@ function renderLaptopOS() {
         addXp(35, playerState.pos);
         saveGame();
         showToast(`⬆️ ${s.roleName} Seviye ${s.level} oldu!`, 'bg-sky-600/95 border-sky-300');
+        renderLaptopOS();
+        updateHUD();
+      });
+    });
+
+    const roomStaffHeader = document.createElement('div');
+    roomStaffHeader.className = 'text-[11px] uppercase tracking-wider text-cyan-300 font-bold mt-2';
+    roomStaffHeader.textContent = '🏢 Salon Başına Görevli';
+    container.appendChild(roomStaffHeader);
+    const roomStaffInfo = document.createElement('div');
+    roomStaffInfo.className = 'p-2.5 rounded-xl bg-cyan-950/50 border border-cyan-500/30 text-[11px] text-cyan-100';
+    roomStaffInfo.textContent = 'Her görevli kendi salonundaki masa gelirlerini toplayıp girişe getirir. Maaşları gün sonunda ödenir.';
+    container.appendChild(roomStaffInfo);
+
+    ROOM_ATTENDANT_DEFS.forEach(def => {
+      const hired = !!state.roomStaff[def.roomId];
+      const roomOpen = !!state.rooms[def.roomId];
+      const canHire = !hired && roomOpen && state.level >= def.reqLvl && state.bank >= def.hireCost;
+      const card = document.createElement('div');
+      card.className = `p-3 rounded-2xl border flex items-center justify-between gap-2.5 ${hired ? 'bg-slate-900/95 border-emerald-500/40' : 'bg-slate-900/75 border-slate-800'}`;
+      let actionHTML = '';
+      if (hired) {
+        actionHTML = '<span class="px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs">✅ Görevde</span>';
+      } else if (!roomOpen) {
+        actionHTML = '<span class="text-[10px] text-slate-400 font-bold">🔒 Salon açılınca</span>';
+      } else {
+        actionHTML = `<button data-room-staff="${def.roomId}" class="hire-room-staff-btn btn-press px-3 py-2 rounded-xl font-bold text-xs flex flex-col items-center ${canHire ? 'bg-cyan-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-300'}"><span>İşe Al • 💳${formatMoney(def.hireCost)}</span><span class="text-[10px] ${state.level >= def.reqLvl ? 'text-slate-900 font-extrabold' : 'text-rose-400'}">LVL ${def.reqLvl}</span></button>`;
+      }
+      card.innerHTML = `<div class="flex items-start gap-2.5"><div class="w-10 h-10 rounded-xl bg-slate-950 border border-cyan-700/50 flex items-center justify-center text-xl shrink-0">🏃</div><div><div class="text-white font-bold text-xs sm:text-sm">${def.name} <span class="text-cyan-300">• ${def.roomName}</span></div><p class="text-[11px] text-slate-300 mt-0.5">Salon geliri toplar • Günlük maaş ${formatMoney(Math.round(def.wagePerMin * 2.2))}</p></div></div><div class="shrink-0">${actionHTML}</div>`;
+      container.appendChild(card);
+    });
+
+    document.querySelectorAll('.hire-room-staff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const def = ROOM_ATTENDANT_DEFS.find(item => item.roomId === btn.getAttribute('data-room-staff'));
+        if (!def || state.roomStaff[def.roomId]) return;
+        if (!state.rooms[def.roomId] || state.level < def.reqLvl || state.bank < def.hireCost) {
+          sfx.error();
+          showToast(`⚠️ ${def.roomName} açık olmalı; LVL ${def.reqLvl} ve 💳 ${formatMoney(def.hireCost)} gerekli!`, 'bg-rose-700/95 border-rose-400');
+          return;
+        }
+        state.bank -= def.hireCost;
+        state.roomStaff[def.roomId] = true;
+        syncRoomStaffVisuals();
+        addTransaction(`İşe Alım: ${def.name}`, `-${formatMoney(def.hireCost)}`, 'out');
+        sfx.upgrade();
+        addXp(45, playerState.pos);
+        saveGame();
+        showToast(`👷 ${def.name} görev başında!`, 'bg-cyan-700/95 border-cyan-300');
         renderLaptopOS();
         updateHUD();
       });
@@ -3350,6 +3579,8 @@ function renderLaptopOS() {
       const canBuy = roomOpen && licOpen && !isMax && state.bank >= cost && state.level >= reqLvl;
 
       const icon = st.type === 'PC' ? '🖥️' : st.type === 'ARCADE' ? '🕹️' : st.type === 'PS' ? '🎮' : '🥽';
+      const pcTier = st.type === 'PC' ? getPCHardwareTier(st.level) : null;
+      const nextPcTier = st.type === 'PC' ? getNextPCHardwareTier(st.level) : null;
       const card = document.createElement('div');
       card.className = 'p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2';
 
@@ -3365,7 +3596,7 @@ function renderLaptopOS() {
           <button data-st="${st.id}" class="buy-st-btn btn-press px-3 py-1.5 rounded-xl font-bold text-xs flex flex-col items-center ${
             canBuy ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'
           }">
-            <span>${st.level === 0 ? 'Satın Al' : 'Yükselt'} • 💳${formatMoney(cost)}</span>
+            <span>${st.type === 'PC' ? (st.level === 0 ? 'PC Satın Al' : 'PC Donanımını Yükselt') : (st.level === 0 ? 'Satın Al' : 'Yükselt')} • 💳${formatMoney(cost)}</span>
             <span class="text-[10px] ${state.level >= reqLvl ? 'text-slate-900 font-extrabold' : 'text-rose-400'}">LVL ${reqLvl}</span>
           </button>
         `;
@@ -3376,6 +3607,7 @@ function renderLaptopOS() {
           <div class="w-9 h-9 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-center text-lg shrink-0">${icon}</div>
           <div>
             <div class="text-white font-bold text-xs sm:text-sm">${st.name} <span class="text-amber-400 text-[11px]">LVL ${st.level}/${st.maxLevel}</span></div>
+            <div class="text-[11px] text-cyan-200">${st.type === 'PC' ? `Donanım: ${pcTier}${nextPcTier ? ` → ${nextPcTier.name} (LVL ${nextPcTier.level})` : ' • EN ÜST SEVİYE'}` : ''}</div>
             <div class="text-[11px] text-emerald-400">${st.level > 0 ? `Gelir: ${formatMoney(getStationIncome(st))} • +${getStationXp(st)} XP` : 'Kurulum bekliyor'}</div>
           </div>
         </div>
@@ -3729,14 +3961,21 @@ function renderLaptopOS() {
 // Laptop UI Eventleri
 document.querySelectorAll('.os-tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    activeOSTab = btn.getAttribute('data-tab');
+    const nextTab = btn.getAttribute('data-tab');
+    if (nextTab === 'bank' && !playerState.nearBank) return;
+    activeOSTab = nextTab;
     sfx.laptopOpen();
     renderLaptopOS();
   });
 });
 
 document.getElementById('btn-open-laptop-prompt').addEventListener('click', () => {
-  openLaptopOS(state.cash > 0 ? 'bank' : 'overview');
+  openLaptopOS('overview');
+});
+
+document.getElementById('btn-open-bank-prompt').addEventListener('click', () => {
+  if (!playerState.nearBank) return;
+  openLaptopOS('bank');
 });
 
 document.getElementById('btn-hud-laptop').addEventListener('click', () => {
@@ -3793,9 +4032,12 @@ document.getElementById('btn-reset-save').addEventListener('click', () => {
   playerState.pos.set(0.4, 0, 8.6);
   playerState.nearLaptop = false;
   playerState.laptopAutoOpenedThisVisit = false;
+  playerState.nearBank = false;
+  document.getElementById('bank-prompt-wrap').classList.add('hidden');
   bossChar.grp.position.copy(playerState.pos);
   Object.keys(keys).forEach(key => { keys[key] = false; });
   syncStaffVisuals();
+  syncRoomStaffVisuals();
   applyCustomizationTo3D();
   closeLaptopOS();
   updateHUD();
@@ -3806,6 +4048,7 @@ document.getElementById('btn-reset-save').addEventListener('click', () => {
 // --- 3D -> 2D DÜNYA ETİKETLERİ & HUD ---
 const tempVec = new THREE.Vector3();
 const laptopLabelWorldPos = new THREE.Vector3();
+const bankLabelWorldPos = new THREE.Vector3();
 const stationLabelWorldPos = new THREE.Vector3();
 function projectToScreen(worldPos) {
   tempVec.copy(worldPos);
@@ -3829,6 +4072,13 @@ function updateWorldLabels() {
     laptopLabelEl.style.display = 'none';
   }
 
+  const bankScreen = projectToScreen(bankLabelWorldPos.set(bankZonePos.x, 2.05, bankZonePos.z));
+  bankLabelEl.style.display = bankScreen.visible ? 'block' : 'none';
+  if (bankScreen.visible) {
+    bankLabelEl.style.left = `${bankScreen.x}px`;
+    bankLabelEl.style.top = `${bankScreen.y}px`;
+  }
+
   stations.forEach(st => {
     if (st.cashPile <= 0) {
       st.labelEl.style.display = 'none';
@@ -3850,7 +4100,7 @@ function updateHUD() {
   document.getElementById('hud-cash').textContent = formatMoney(state.cash);
   document.getElementById('hud-bank').textContent = formatMoney(state.bank);
   document.getElementById('hud-i-token').textContent = state.iToken;
-  document.getElementById('hud-loan').textContent = formatMoney(state.loan.remainingDebt);
+  document.getElementById('hud-loan').textContent = formatMoney(state.loan.remainingDebt + (state.loan.accruedInterest || 0));
   document.getElementById('hud-trash').textContent = trashItems.length;
   document.getElementById('hud-hygiene').textContent = `%${getHygienePercent()}`;
   document.getElementById('hud-lvl').textContent = state.level;
@@ -3865,11 +4115,11 @@ function updateHUD() {
   if (trashItems.length >= 6 && !state.staff.janitor.hired) {
     guide.innerHTML = `🗑️ Yerde <strong>${trashItems.length} çöp</strong> birikti! Üzerine yürü veya <strong>Çöpçü</strong> işe al!`;
     guide.className = 'glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-semibold text-rose-300 border-rose-400/50';
-  } else if (state.cash >= 30) {
-    guide.innerHTML = `💵 Sırtında <strong>${formatMoney(state.cash)}</strong> nakit var! <strong>Laptopa</strong> gidip kartına yatır!`;
+  } else if (state.cash > 0) {
+    guide.innerHTML = `💵 Sırtında <strong>${formatMoney(state.cash)}</strong> nakit var! <strong>KafeBank ATM</strong>'sinden karta yatır!`;
     guide.className = 'glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-semibold text-emerald-300 border-emerald-400/50';
   } else {
-    guide.innerHTML = `💻 <strong>${escapeHTML(state.cafeName)}</strong> • Gün Sonu Raporu & Yönetim için <strong>Laptopa</strong> yürü!`;
+    guide.innerHTML = `🏦 Nakit, kredi ve faiz için <strong>KafeBank ATM</strong>'ye git. <strong>${escapeHTML(state.cafeName)}</strong> yönetimi laptopta.`;
     guide.className = 'glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-medium text-sky-200 border-sky-400/35';
   }
 }
@@ -3957,6 +4207,7 @@ function animate(timestamp) {
   updatePlayer(dt);
   updateCustomers(dt);
   updateStaff(dt);
+  updateRoomStaff(dt);
   updateLoanSystem(dt);
   updateParticles3D(dt);
 
