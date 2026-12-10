@@ -4720,7 +4720,7 @@ const lenderLabel=document.createElement('div');lenderLabel.className='absolute 
 const lenderPrompt=document.createElement('div');lenderPrompt.id='lender-prompt';lenderPrompt.className='hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-auto';lenderPrompt.innerHTML='<button id="lender-open" class="btn-press px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-700 text-white font-bold text-sm shadow-xl">🕴️ Tefeciyle Konuş</button>';document.getElementById('game-wrapper').appendChild(lenderPrompt);
 const lenderModal=document.createElement('div');lenderModal.className='hidden absolute inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-3';lenderModal.innerHTML='<div class="w-full max-w-md rounded-3xl border border-amber-500/40 bg-slate-950 p-4"><div class="flex justify-between text-white font-extrabold"><span>🕴️ Tefeci</span><button id="lender-close" class="rounded-lg bg-slate-800 px-3 py-2">✕</button></div><div id="lender-content" class="mt-3 flex flex-col gap-2"></div></div>';document.getElementById('game-wrapper').appendChild(lenderModal);
 function renderLender(){const box=document.getElementById('lender-content'),m=state.moneylender;if(m.active){box.innerHTML=`<div class="rounded-xl bg-slate-900 p-3 text-sm text-slate-200">Borç: <b class="text-emerald-300">${formatMoney(m.principal)}</b><br>Faiz: %0 • Son ödeme: ${m.dueDay}. gün<br><span class="text-rose-300">${state.day>m.dueDay?'Vade geçti, hırsız gönderilebilir.':'Vade geçerse en pahalı cihazın hedef olur.'}</span></div><button id="lender-repay" class="rounded-xl bg-emerald-500 py-3 font-extrabold text-slate-950">Borcu Öde • ${formatMoney(m.principal)}</button>`;document.getElementById('lender-repay').onclick=()=>{if(state.bank<m.principal){showToast('Bankada borcu kapatacak para yok.','bg-rose-700/95 border-rose-400');return;}state.bank-=m.principal;state.moneylender=JSON.parse(JSON.stringify(EXT_DEFAULTS.moneylender));addTransaction('Tefeci borcu kapatıldı',`-${formatMoney(m.principal)}`,'out');saveGame();renderLender();updateHUD();};return;}
-const offers=[{n:12000,l:1},{n:42000,l:6},{n:125000,l:12}];box.innerHTML=`<p class="text-xs text-slate-300">Faiz yok; borcu 3 oyun günü içinde kapat. Vade geçerse hırsız gönderirim. Güvenlik bunu durdurabilir.</p>${offers.map(o=>`<button data-lender-loan="${o.n}" data-level="${o.l}" class="rounded-xl border border-amber-500/30 bg-slate-900 p-3 text-left text-white">${formatMoney(o.n)} al <span class="float-right text-amber-300">LVL ${o.l} • 3 gün</span></button>`).join('')}`;box.querySelectorAll('[data-lender-loan]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lenderLoan,l=+b.dataset.level;if(state.level<l)return;state.moneylender={active:true,principal:n,dueDay:state.day+3,thiefDispatched:false,thiefInProgress:false};state.bank+=n;addTransaction('Tefeciden faizsiz borç',`+${formatMoney(n)}`,'in');saveGame();renderLender();updateHUD();showToast(`Borç alındı. ${state.day+3}. güne kadar öde.`,'bg-amber-700/95 border-amber-300');});}
+const offers=[{n:25000,l:1},{n:90000,l:6},{n:250000,l:12},{n:500000,l:18}];box.innerHTML=`<p class="text-xs text-slate-300">Faiz yok; borcu 3 oyun günü içinde kapat. Vade geçerse hırsız gönderirim. Güvenlik bunu durdurabilir.</p>${offers.map(o=>`<button data-lender-loan="${o.n}" data-level="${o.l}" class="rounded-xl border border-amber-500/30 bg-slate-900 p-3 text-left text-white">${formatMoney(o.n)} al <span class="float-right text-amber-300">LVL ${o.l} • 3 gün</span></button>`).join('')}`;box.querySelectorAll('[data-lender-loan]').forEach(b=>b.onclick=()=>{const n=+b.dataset.lenderLoan,l=+b.dataset.level;if(state.level<l)return;state.moneylender={active:true,principal:n,dueDay:state.day+3,thiefDispatched:false,thiefInProgress:false};state.bank+=n;addTransaction('Tefeciden faizsiz borç',`+${formatMoney(n)}`,'in');saveGame();renderLender();updateHUD();showToast(`Borç alındı. ${state.day+3}. güne kadar öde.`,'bg-amber-700/95 border-amber-300');});}
 document.getElementById('lender-open').onclick=()=>{renderLender();lenderModal.classList.remove('hidden');};document.getElementById('lender-close').onclick=()=>lenderModal.classList.add('hidden');
 const playerCore=updatePlayer;updatePlayer=function(dt){playerCore(dt);const blocked=!document.getElementById('laptop-modal').classList.contains('hidden')||isEndOfDayModalOpen;const near=!blocked&&Math.hypot(playerState.pos.x-lenderPos.x,playerState.pos.z-lenderPos.z)<1.65;lenderPrompt.classList.toggle('hidden',!near);lenderRing.scale.setScalar(1+Math.sin(Date.now()*.006)*.05);};
 const labelsCore=updateWorldLabels;updateWorldLabels=function(){labelsCore();const p=projectToScreen(new THREE.Vector3(lenderPos.x,2,lenderPos.z));lenderLabel.style.display=p.visible?'block':'none';if(p.visible){lenderLabel.style.left=`${p.x}px`;lenderLabel.style.top=`${p.y}px`;}};
@@ -4838,6 +4838,123 @@ const playerWithIncidents=updatePlayer;updatePlayer=function(dt){if(!incidentOpe
 // Daha aydınlık ve net 3D sahne: sabit ışık ayarları değişir, yeni ağır efekt eklenmez.
 renderer.toneMappingExposure=1.27;scene.fog.density=isMobilePerformanceMode?.0065:.0075;
 if(!isMobilePerformanceMode){receptionLight.intensity=1.35;gamingLightLeft.intensity=1.45;gamingLightRight.intensity=1.45;gamingLightBack.intensity=1.35;}
+</script>
+<script>
+// Personel yönetimi: işe alınan tüm çalışanlar ve salon görevlileri işten çıkarılabilir.
+state.staff.security.desc='Hırsızları yakalama şansı seviyesiyle artar; yine de bazı hırsızlar kaçabilir.';
+function addFireStaffButtons(){
+  const content=document.getElementById('os-content');
+  Object.keys(state.staff).forEach(key=>{
+    const worker=state.staff[key];if(!worker.hired)return;
+    const row=[...content.children].find(el=>el.textContent.includes(worker.roleName));
+    const actions=row?.lastElementChild;if(!actions||actions.querySelector(`[data-fire-staff="${key}"]`))return;
+    const btn=document.createElement('button');btn.type='button';btn.dataset.fireStaff=key;btn.className='btn-press mt-1 w-full rounded-lg border border-rose-500/40 bg-rose-950/60 px-2 py-1.5 text-[10px] font-bold text-rose-200';btn.textContent='İşten Çıkar';
+    btn.addEventListener('click',()=>{
+      if(!state.staff[key]?.hired)return;
+      const actor=staffActors[key];if(actor?.carriedCash){state.cash+=actor.carriedCash;actor.carriedCash=0;}
+      state.staff[key].hired=false;syncStaffVisuals();saveGame();renderLaptopOS();updateHUD();showToast(`${worker.roleName} işten çıkarıldı. Günlük maaş gideri düşürüldü.`,'bg-rose-700/95 border-rose-300');
+    });actions.appendChild(btn);
+  });
+  ROOM_ATTENDANT_DEFS.forEach(def=>{
+    if(!state.roomStaff[def.roomId])return;
+    const row=[...content.children].find(el=>el.textContent.includes(def.name)&&el.textContent.includes(def.roomName));
+    const actions=row?.lastElementChild;if(!actions||actions.querySelector(`[data-fire-room="${def.roomId}"]`))return;
+    const btn=document.createElement('button');btn.type='button';btn.dataset.fireRoom=def.roomId;btn.className='btn-press mt-1 w-full rounded-lg border border-rose-500/40 bg-rose-950/60 px-2 py-1.5 text-[10px] font-bold text-rose-200';btn.textContent='İşten Çıkar';
+    btn.addEventListener('click',()=>{
+      const actor=roomStaffActors[def.roomId];if(actor?.carriedCash){state.cash+=actor.carriedCash;actor.carriedCash=0;}
+      state.roomStaff[def.roomId]=false;syncRoomStaffVisuals();saveGame();renderLaptopOS();updateHUD();showToast(`${def.name} işten çıkarıldı. Günlük maaş gideri düşürüldü.`,'bg-rose-700/95 border-rose-300');
+    });actions.appendChild(btn);
+  });
+}
+const renderBeforeFireControls=renderLaptopOS;
+function addBranchManagerFireButtons(){
+  const content=document.getElementById('os-content');
+  branches.forEach(branch=>{
+    if(!state.branches[branch.id]?.manager)return;
+    const row=[...content.children].find(el=>el.textContent.includes(branch.name)&&el.textContent.includes('Müdür şubeyi yönetiyor'));
+    if(!row||row.querySelector(`[data-fire-manager="${branch.id}"]`))return;
+    const btn=document.createElement('button');btn.type='button';btn.dataset.fireManager=branch.id;btn.className='mt-2 w-full rounded-lg border border-rose-500/40 bg-rose-950/60 px-2 py-1.5 text-[10px] font-bold text-rose-200';btn.textContent='Müdürü İşten Çıkar';
+    btn.onclick=()=>{state.branches[branch.id].manager=false;saveGame();renderLaptopOS();updateHUD();showToast(`${branch.name} müdürü işten çıkarıldı. Şube geliri durdu.`,'bg-rose-700/95 border-rose-300');};row.appendChild(btn);
+  });
+}
+renderLaptopOS=function(){renderBeforeFireControls();if(activeOSTab==='staff')addFireStaffButtons();if(activeOSTab==='branches')addBranchManagerFireButtons();};
+
+// Tefeci tutarları yükseltildi; risk aynı sözleşme sisteminde kalıyor.
+// Daha büyük tutarlar, yükselen seviye şartı ve aynı vade/hırsızlık riski.
+
+// Gün sonundan sonra tefeci olayı için ayrı, kısa ve mobilde hafif animasyon ekranı.
+const robberyStyle=document.createElement('style');
+robberyStyle.textContent='@keyframes thiefRunIn{0%{transform:translateX(-95px) scale(.82);opacity:.3}65%{transform:translateX(15px) scale(1.08);opacity:1}100%{transform:translateX(0) scale(1)}}@keyframes guardLunge{0%{transform:translateX(90px) scale(.82)}62%{transform:translateX(-18px) scale(1.14)}100%{transform:translateX(0) scale(1)}}@keyframes thiefEscape{0%{transform:translateX(-90px);opacity:.4}55%{transform:translateX(45px);opacity:1}100%{transform:translateX(180px);opacity:.3}}.robbery-run{animation:thiefRunIn 2.2s cubic-bezier(.2,.8,.2,1) both}.robbery-guard{animation:guardLunge 1.45s cubic-bezier(.2,.8,.2,1) .65s both}.robbery-escape{animation:thiefEscape 2.4s ease-in-out both}@media(prefers-reduced-motion:reduce){.robbery-run,.robbery-guard,.robbery-escape{animation-duration:.01ms!important;animation-iteration-count:1!important}}';document.head.appendChild(robberyStyle);
+const robberyModal=document.createElement('div');robberyModal.id='robbery-scene-modal';robberyModal.className='hidden absolute inset-0 z-[70] flex items-center justify-center bg-slate-950/90 p-4';
+robberyModal.innerHTML='<div class="w-full max-w-md rounded-3xl border border-rose-400/40 bg-gradient-to-b from-slate-900 to-slate-950 p-5 text-center text-white shadow-2xl"><div class="text-[10px] uppercase tracking-[.2em] text-rose-300 font-extrabold">Gece Olayı</div><h2 id="robbery-title" class="mt-2 text-xl font-black">🚨 Hırsız kafeye girdi!</h2><p id="robbery-description" class="mt-1 text-xs text-slate-300">Güvenlik müdahale ediyor…</p><div class="relative mt-5 h-24 overflow-hidden rounded-2xl border border-slate-700 bg-slate-950/80"><div class="absolute inset-x-4 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-rose-500/10 via-sky-400/60 to-rose-500/10"></div><div id="robbery-thief-icon" class="robbery-run absolute left-[22%] top-1/2 -translate-y-1/2 text-4xl">🥷</div><div id="robbery-guard-icon" class="hidden absolute right-[22%] top-1/2 -translate-y-1/2 text-4xl">🛡️👮</div><div id="robbery-target-icon" class="hidden absolute right-[18%] top-1/2 -translate-y-1/2 text-3xl">🖥️</div></div><div id="robbery-result" class="mt-4 min-h-10 text-sm font-bold text-amber-200">Güvenlik hırsızın peşinde…</div><button id="robbery-continue" class="hidden mt-2 w-full rounded-xl bg-sky-500 px-4 py-3 font-extrabold text-slate-950">Oyuna Devam Et</button></div>';
+document.getElementById('game-wrapper').appendChild(robberyModal);
+let robberySceneOpen=false,robberyResolveTimer=0;
+function removeLegacyThiefActor(){if(typeof thiefActor!=='undefined'&&thiefActor){scene.remove(thiefActor.charObj.grp);thiefActor=null;}}
+function getMostValuableStation(){return stations.filter(s=>s.level>0).sort((a,b)=>b.baseCost*Math.pow(1.68,b.level)-a.baseCost*Math.pow(1.68,a.level))[0]||null;}
+function applyStolenStation(target){
+  if(!target||target.level<=0)return 0;
+  const loss=Math.round(target.baseCost*Math.pow(1.68,Math.max(0,target.level-1)));
+  if(target.occupant){const at=customers.indexOf(target.occupant);if(at>=0){scene.remove(target.occupant.charObj.grp);customers.splice(at,1);}target.occupant=null;}
+  target.level=0;target.cashPile=0;state.stationLevels[target.id]=0;
+  rebuildStationVisual(target);rebuildCashPileVisual(target);
+  addTransaction(`Hırsızlık kaybı: ${target.name}`,`-${formatMoney(loss)}`,'out');
+  return loss;
+}
+function finishRobberyAnimation(){
+  const m=state.moneylender;if(!m?.thiefInProgress||m.thiefResolved)return;
+  const caught=m.thiefOutcome==='caught';let result='';
+  if(caught){result=`Güvenlik görevlisi hırsızı yakaladı. Hiçbir cihaz çalınmadı. (Yakalama şansı: %${m.catchChance})`;}
+  else{
+    const target=stations.find(s=>s.id===m.thiefTarget)||getMostValuableStation();
+    const loss=applyStolenStation(target);
+    result=loss?`Hırsız ${target.name} cihazını çaldı. Kayıp değeri: ${formatMoney(loss)}.`:'Hırsız çalacak cihaz bulamadı.';
+  }
+  m.thiefInProgress=false;m.thiefResolved=true;m.lastThiefOutcome=m.thiefOutcome;
+  document.getElementById('robbery-description').textContent=caught?'Hırsızın kaçışı engellendi.': 'Hırsız cihazına ulaştı ve kaçtı.';
+  document.getElementById('robbery-result').textContent=result;
+  document.getElementById('robbery-continue').classList.remove('hidden');
+  saveGame();updateHUD();
+}
+function beginThiefIncident(){
+  const m=state.moneylender;if(!m?.active||state.day<=m.dueDay||m.thiefDispatched)return;
+  const target=getMostValuableStation();m.thiefDispatched=true;
+  if(!target){m.thiefInProgress=false;m.thiefResolved=true;saveGame();showToast('Tefecinin hırsızı geldi ama çalacak cihaz bulamadı.','bg-amber-700/95 border-amber-300');return;}
+  const guard=state.staff.security;
+  const catchChance=guard?.hired?Math.min(.86,.58+Math.max(0,(guard.level||1)-1)*.035):0;
+  m.thiefTarget=target.id;m.thiefOutcome=Math.random()<catchChance?'caught':'escaped';m.catchChance=Math.round(catchChance*100);m.thiefInProgress=true;m.thiefResolved=false;
+  openRobberyScene();
+}
+function openRobberyScene(){
+  const m=state.moneylender;if(!m?.thiefInProgress)return;
+  removeLegacyThiefActor();robberySceneOpen=true;joystick.active=false;joystick.dx=joystick.dy=0;mouseDown=false;
+  const caught=m.thiefOutcome==='caught';
+  document.getElementById('robbery-title').textContent=caught?'🛡️ Güvenlik hırsıza müdahale etti!':'🥷 Hırsız cihazına doğru ilerliyor!';
+  document.getElementById('robbery-description').textContent=caught?`Güvenlik yakalama ihtimali %${m.catchChance}. Animasyon başlıyor…`:'Güvenlik hırsızı durduramadı. En değerli cihazın tehlikede…';
+  document.getElementById('robbery-result').textContent=caught?'Güvenlik hırsızın üzerine atılıyor…':'Hırsız istasyona ulaşıyor…';
+  document.getElementById('robbery-continue').classList.add('hidden');
+  const thief=document.getElementById('robbery-thief-icon'),guard=document.getElementById('robbery-guard-icon'),target=document.getElementById('robbery-target-icon');
+  thief.className=`${caught?'robbery-run':'robbery-escape'} absolute left-[22%] top-1/2 -translate-y-1/2 text-4xl`;
+  guard.className=`${caught?'robbery-guard':'hidden'} absolute right-[22%] top-1/2 -translate-y-1/2 text-4xl`;target.classList.toggle('hidden',caught);
+  if(!caught){target.textContent=m.thiefTarget?`🖥️`:'💻';}
+  robberyModal.classList.remove('hidden');saveGame();
+  clearTimeout(robberyResolveTimer);robberyResolveTimer=setTimeout(finishRobberyAnimation,2600);
+}
+document.getElementById('robbery-continue').addEventListener('click',()=>{robberyModal.classList.add('hidden');robberySceneOpen=false;clearTimeout(robberyResolveTimer);saveGame();updateHUD();});
+
+// Yeni gün düğmesi: önce gün raporunu kapatır, ardından varsa hırsız olayını gösterir.
+const oldNextDay=document.getElementById('btn-next-day');const replacementNextDay=oldNextDay.cloneNode(true);oldNextDay.replaceWith(replacementNextDay);
+replacementNextDay.addEventListener('click',()=>{
+  state.day+=1;state.dayTime=0;state.dailyStats=createDailyStats();isEndOfDayModalOpen=false;
+  document.getElementById('eod-modal').classList.add('hidden');saveGame();updateHUD();
+  showToast(`☀️ ${state.day}. Gün başladı! İyi kazançlar patron!`,'bg-sky-600/95 border-sky-300');
+  beginThiefIncident();
+});
+if(state.moneylender?.thiefInProgress&&state.moneylender.active&&state.day>state.moneylender.dueDay){
+  if(!state.moneylender.thiefOutcome){const g=state.staff.security,rate=g?.hired?Math.min(.86,.58+Math.max(0,(g.level||1)-1)*.035):0;state.moneylender.catchChance=Math.round(rate*100);state.moneylender.thiefOutcome=Math.random()<rate?'caught':'escaped';}
+  state.moneylender.thiefDispatched=true;openRobberyScene();
+}
+const dayBeforeRobbery=updateDayAndEvents;updateDayAndEvents=function(dt){if(robberySceneOpen)return;dayBeforeRobbery(dt);};
+const playerBeforeRobbery=updatePlayer;updatePlayer=function(dt){if(!robberySceneOpen)playerBeforeRobbery(dt);};
 </script>
 </body>
 </body>
