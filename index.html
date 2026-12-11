@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#05080f" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -41,11 +41,7 @@
   <style>
     * {
       box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
-      touch-action: none;
     }
     body, html {
       margin: 0;
@@ -73,6 +69,7 @@
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: pinch-zoom;
     }
     .glass-hud {
       background: linear-gradient(145deg, rgba(15, 23, 42, 0.86), rgba(9, 13, 24, 0.90));
@@ -108,7 +105,7 @@
       -webkit-overflow-scrolling: touch;
     }
     .custom-scroll, .custom-scroll * {
-      touch-action: pan-y;
+      touch-action: pan-y pinch-zoom;
     }
     .laptop-screen {
       min-height: 0;
@@ -249,16 +246,16 @@
         </div>
       </div>
 
-      <button id="btn-hud-laptop" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-sky-300 active:scale-95 border-sky-400/40" title="KafeOS Özeti">
+            <button id="btn-hud-laptop" aria-label="KafeOS yönetim ekranını aç" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-sky-300 active:scale-95 border-sky-400/40" title="KafeOS Özeti">
         📊
       </button>
-      <button id="btn-open-game-complete" class="hidden pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-amber-300 active:scale-95 border-amber-400/50" title="Kariyer Özeti ve Prestij">
+      <button id="btn-open-game-complete" aria-label="Kariyer özeti ve prestij ekranını aç" class="hidden pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-amber-300 active:scale-95 border-amber-400/50" title="Kariyer Özeti ve Prestij">
         🏆
       </button>
-      <button id="btn-cam" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-white active:scale-95" title="Kamera Açısı">
+      <button id="btn-cam" aria-label="Kamera açısını değiştir" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-white active:scale-95" title="Kamera Açısı">
         🎥
       </button>
-      <button id="btn-sound" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-white active:scale-95" title="Ses">
+      <button id="btn-sound" aria-label="Sesi aç veya kapat" class="pointer-events-auto glass-hud w-9 h-9 rounded-2xl flex items-center justify-center text-sm text-white active:scale-95" title="Ses">
         🔊
       </button>
     </div>
@@ -266,7 +263,7 @@
     <!-- Aktif Etkinlik & Yönlendirme Şeridi -->
     <div id="event-banner" class="hidden glass-hud rounded-xl px-3 py-1 text-center text-[11px] font-bold text-amber-200 border-amber-400/50 bg-amber-950/70"></div>
     <div id="guide-banner" class="glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-medium text-slate-200 border-slate-600/40">
-      🏦 Nakit, kredi ve faiz için <strong>KafeBank ATM</strong>'ye; işletme yönetimi için laptopa git.
+      🏦 Nakit, kredi ve taksit işlemleri için <strong>KafeBank ATM</strong>'ye; işletme yönetimi için laptopa git.
     </div>
   </div>
 
@@ -403,7 +400,7 @@
     <div class="w-full max-w-sm rounded-3xl border border-fuchsia-400/35 bg-gradient-to-b from-slate-900 to-slate-950 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.85)] text-white">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div><div class="text-[10px] uppercase tracking-widest text-fuchsia-300 font-bold">KafeBank Ödeme Noktası</div><h2 class="text-lg font-extrabold">💳 POS Terminali</h2></div>
-        <button id="btn-close-pos" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+        <button id="btn-close-pos" aria-label="POS penceresini kapat" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
       <div id="pos-status-card" class="mt-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 text-sm"></div>
       <div class="mt-3 p-3 rounded-xl bg-purple-950/40 border border-purple-500/25 text-[11px] text-purple-100">POS açıkken her müşterinin ödemesinin %25'i doğrudan karta geçer. Bu tutardan %20 vergi otomatik kesilir.</div>
@@ -434,7 +431,7 @@
             <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">💵 <span id="os-cash">0 ₺</span></span>
             <span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300">💳 <span id="os-bank">150 ₺</span></span>
             <span class="px-2 py-0.5 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-300 font-bold"><span id="os-i">1</span> İ</span>
-            <button id="btn-close-laptop" class="ml-1 w-7 h-7 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold flex items-center justify-center text-xs shadow">
+            <button id="btn-close-laptop" aria-label="Yönetim ekranını kapat" class="ml-1 w-7 h-7 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold flex items-center justify-center text-xs shadow">
               ✕
             </button>
           </div>
@@ -487,7 +484,7 @@
           <span><strong id="os-cafe-title" class="text-sky-300">CYBER KAFE</strong> • LVL <strong id="os-lvl" class="text-amber-400">1</strong></span>
           <div class="flex items-center gap-3">
             <button id="btn-privacy-policy" class="text-sky-400 hover:text-sky-300 underline font-semibold">Gizlilik</button>
-            <button id="btn-reset-save" class="text-rose-400 hover:text-rose-300 underline font-semibold">Sıfırla</button>
+            <button id="btn-reset-save" aria-label="Kayıt sıfırlama seçeneklerini aç" class="text-rose-400 hover:text-rose-300 underline font-semibold">Sıfırla</button>
           </div>
         </div>
       </div>
@@ -503,14 +500,14 @@
     <div class="bg-slate-900 border border-slate-700 rounded-3xl p-4 w-full max-w-md max-h-[82%] flex flex-col gap-3 shadow-2xl text-slate-200">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2">
         <h3 class="text-sm font-extrabold text-white">🛡️ Gizlilik Politikası & Veri Güvenliği</h3>
-        <button id="btn-close-privacy" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">✕</button>
+        <button id="btn-close-privacy" aria-label="Gizlilik penceresini kapat" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">✕</button>
       </div>
       <div class="overflow-y-auto custom-scroll text-xs text-slate-300 leading-relaxed space-y-2 pr-1">
         <p><strong>1. Yerel Depolama:</strong> Oyun ilerlemesi cihazınızın yerel tarayıcı hafızasında (LocalStorage) saklanır.</p>
-        <p><strong>2. Dışa/İçe Aktarma:</strong> KafeOS Özet sekmesinden kayıt kodunuzu kopyalayıp yedekleyebilirsiniz.</p>
+        <p><strong>2. Dışa/İçe Aktarma:</strong> KafeOS Özet sekmesinden kayıt yedeğini JSON dosyası olarak indirebilir, kodu kopyalayabilir veya yedeği geri yükleyebilirsiniz.</p>
         <p><strong>3. İzinler:</strong> Ekran uykusunu önlemek için desteklenen cihazlarda Wake Lock kullanılır.</p>
         <p><strong>4. Kayıtları silme:</strong> KafeOS içindeki Sıfırla düğmesi mevcut oyunu siler. Tarayıcı site verilerini temizlemek de bu cihazdaki kaydı kaldırabilir.</p>
-        <p><strong>5. İnternet bağlantısı:</strong> 3D motor ve arayüz stilleri CDN üzerinden yüklenir; ilk açılışta internet bağlantısı gerekir.</p>
+        <p><strong>5. İnternet bağlantısı:</strong> 3D motor ve arayüz stilleri CDN üzerinden yüklendiği için oyunun açılması sırasında internet bağlantısı gerekir.</p>
       </div>
       <button id="btn-accept-privacy" class="btn-press w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs">Anladım, Kapat</button>
     </div>
@@ -781,7 +778,7 @@ function createDefaultState() {
       { id: 'snacks', name: 'İçecek & Atıştırmalık Barı', desc: 'Müşteriler oturum sonunda ekstra %18 yiyecek/içecek ödemesi bırakır.', icon: '🥤', cost: 850, reqLevel: 2, unlocked: false },
       { id: 'arcade', name: 'Atari Salonu Lisansı', desc: 'Klasik ve modern 3D Atari kabinlerinin kurulum iznini açar.', icon: '🕹️', cost: 1850, reqLevel: 3, unlocked: false },
       { id: 'fiber', name: '10 Gbps Fiber Altyapı', desc: 'Düşük ping garantisi! Tüm istasyonların gelirini %22 artırır.', icon: '🌐', cost: 3900, reqLevel: 4, unlocked: false },
-      { id: 'night', name: '7/24 Gece Tarifesi', desc: 'Gece maratonu müşterileri kazancı %25 ve XP kazanımını %15 artırır.', icon: '🌙', cost: 7800, reqLevel: 5, unlocked: false },
+  { id: 'night', name: 'Gece Tarifesi', desc: '21:00–24:00 arasında gelirini %25, XP kazanımını %15 artırır.', icon: '🌙', cost: 7800, reqLevel: 5, unlocked: false },
       { id: 'ps', name: 'PlayStation VIP Lisansı', desc: '4K OLED TV ve deri koltuklu VIP konsol istasyonlarını açar.', icon: '🎯', cost: 15500, reqLevel: 6, unlocked: false },
       { id: 'esports', name: 'E-Spor Turnuva Lisansı', desc: 'Resmi takım antrenmanları ile PC & Konsol gelirlerini %30 katlar.', icon: '🏆', cost: 31000, reqLevel: 8, unlocked: false },
       { id: 'streamer', name: 'Yayıncı & Stüdyo Lisansı', desc: 'Canlı yayın sponsorluklarıyla tüm istasyon gelirlerine +%30 ekler.', icon: '🎙️', cost: 62000, reqLevel: 10, unlocked: false },
@@ -2566,22 +2563,11 @@ function updateRoomStaff(dt) {
 // =========================================================================
 function updateLoanSystem(dt) {
   if (isEndOfDayModalOpen) return;
+  // Kredi paketleri sabit sözleşme tutarıyla çalışır; zamanla ek faiz işlemez.
+  // Eski kayıtlarda birikmiş faiz varsa kullanıcı bankada ayrıca ödeyebilir.
   if (!state.loan.active || (state.loan.remainingDebt <= 0 && !(state.loan.accruedInterest > 0))) {
     state.loan.active = false;
     state.loan.remainingDebt = 0;
-    return;
-  }
-  if (state.loan.remainingDebt <= 0) return;
-
-  state.loan.interestTimer -= dt;
-  if (state.loan.interestTimer <= 0) {
-    state.loan.interestTimer = 40;
-    const penalty = Math.max(15, Math.round(state.loan.remainingDebt * 0.05));
-    state.loan.accruedInterest = (state.loan.accruedInterest || 0) + penalty;
-    state.dailyStats.loanInterest += penalty;
-    showToast(`🏦 Kredi dönem faizi işledi (+${formatMoney(penalty)})`, 'bg-amber-700/95 border-amber-300');
-    saveGame();
-    if (activeOSTab === 'bank' && !document.getElementById('laptop-modal').classList.contains('hidden')) renderLaptopOS();
   }
 }
 
@@ -2605,6 +2591,10 @@ function isLicenseUnlocked(licId) {
   if (!licId) return true;
   const lic = state.licenses.find(l => l.id === licId);
   return lic ? lic.unlocked : false;
+}
+
+function isNightTariffActive() {
+  return isLicenseUnlocked('night') && state.dayTime >= DAY_DURATION * 0.8;
 }
 
 function getLicenseName(licId) {
@@ -2696,7 +2686,7 @@ function getStationIncome(st) {
   if (st.type === 'PC' && isLicenseUnlocked('games')) licBonus *= 1.25;
   if (isLicenseUnlocked('snacks')) licBonus *= 1.18;
   if (isLicenseUnlocked('fiber')) licBonus *= 1.22;
-  if (isLicenseUnlocked('night')) licBonus *= 1.25;
+  if (isNightTariffActive()) licBonus *= 1.25;
   if ((st.type === 'PC' || st.type === 'PS') && isLicenseUnlocked('esports')) licBonus *= 1.30;
   if (isLicenseUnlocked('streamer')) licBonus *= 1.30;
   if (isLicenseUnlocked('simrig')) licBonus *= 1.35;
@@ -2726,7 +2716,7 @@ function getStationIncome(st) {
 function getStationXp(st) {
   const lvlMult = 1 + (st.level - 1) * 0.28;
   let licXp = 1.0;
-  if (isLicenseUnlocked('night')) licXp *= 1.15;
+  if (isNightTariffActive()) licXp *= 1.15;
   if (isLicenseUnlocked('metaverse')) licXp *= 1.65;
   return Math.max(4, Math.round(st.baseXp * lvlMult * licXp * getBuffMultiplier('xpMult')));
 }
@@ -3382,7 +3372,7 @@ function renderLaptopOS() {
       <div class="p-3 rounded-2xl bg-slate-900/95 border border-amber-500/40 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">🏦 KafeBank Kredi Sistemi</span>
-          ${state.loan.active ? `<span class="text-[10px] font-mono text-amber-200">Yeni faiz: ${Math.ceil(state.loan.interestTimer)}sn</span>` : `<span class="text-[10px] text-emerald-300 font-bold">Kredi Limiti Açık</span>`}
+          ${state.loan.active ? `<span class="text-[10px] font-mono text-emerald-200">Sabit geri ödeme • ek faiz yok</span>` : `<span class="text-[10px] text-emerald-300 font-bold">Kredi Limiti Açık</span>`}
         </div>
 
         ${
@@ -3394,8 +3384,8 @@ function renderLaptopOS() {
                   <span class="font-mono font-bold text-amber-300">Toplam borç: ${formatMoney(totalLoanBalance)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-lg bg-black/20 px-2 py-1.5">
-                  <span class="text-slate-300">Ödenmemiş faiz: <strong class="text-rose-300 font-mono">${formatMoney(accruedInterest)}</strong></span>
-                  <button id="btn-pay-interest" class="btn-press px-2.5 py-1.5 rounded-lg bg-rose-500 text-slate-950 font-bold text-[10px]" ${accruedInterest <= 0 ? 'disabled' : ''}>Faizi Öde</button>
+                  <span class="text-slate-300">Eski kayıttan kalan faiz: <strong class="text-rose-300 font-mono">${formatMoney(accruedInterest)}</strong></span>
+                  <button id="btn-pay-interest" class="btn-press px-2.5 py-1.5 rounded-lg bg-rose-500 text-slate-950 font-bold text-[10px]" ${accruedInterest <= 0 ? 'disabled' : ''}>Eski Faizi Öde</button>
                 </div>
                 <div class="flex gap-2">
                   <button id="btn-pay-installment" class="btn-press flex-1 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">
@@ -3420,7 +3410,8 @@ function renderLaptopOS() {
                         <span class="text-[10px] font-mono font-bold ${lvlOk ? 'text-amber-300' : 'text-rose-400'}">LVL ${pkg.reqLvl}</span>
                       </div>
                       <div class="text-[11px] font-mono text-emerald-400 font-bold">+${formatMoney(pkg.principal)} Anında Kredi</div>
-                      <div class="text-[10px] text-slate-400 font-mono">Toplam Geri Ödeme: ${formatMoney(pkg.totalRepay)}</div>
+                      <div class="text-[10px] text-slate-300 font-mono">Sabit toplam geri ödeme: ${formatMoney(pkg.totalRepay)}</div>
+                      <div class="text-[10px] text-slate-400 font-mono">Pakete dahil sabit finansman bedeli: ${formatMoney(pkg.totalRepay - pkg.principal)} • Sonradan faiz işlemez</div>
                     </button>
                   `;
                 }).join('')}
@@ -3495,7 +3486,8 @@ function renderLaptopOS() {
           remainingDebt: pkg.totalRepay,
           accruedInterest: 0,
           installmentAmount: pkg.installment,
-          interestTimer: 40
+          interestTimer: 40,
+          originalDebt: pkg.totalRepay
         };
         addTransaction(`Kredi: ${pkg.title}`, `+${formatMoney(pkg.principal)}`, 'in');
         sfx.deposit();
@@ -4368,6 +4360,8 @@ document.getElementById('btn-cam').addEventListener('click', () => {
 document.getElementById('btn-sound').addEventListener('click', e => {
   sfx.muted = !sfx.muted;
   e.currentTarget.textContent = sfx.muted ? '🔇' : '🔊';
+  e.currentTarget.setAttribute('aria-label', sfx.muted ? 'Sesi aç' : 'Sesi kapat');
+  e.currentTarget.setAttribute('aria-pressed', String(!sfx.muted));
 });
 
 document.getElementById('btn-privacy-policy').addEventListener('click', () => {
@@ -4567,7 +4561,7 @@ function updateHUD() {
     guide.innerHTML = `💵 Sırtında <strong>${formatMoney(state.cash)}</strong> nakit var! <strong>KafeBank ATM</strong>'sinden karta yatır!`;
     guide.className = 'glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-semibold text-emerald-300 border-emerald-400/50';
   } else {
-    guide.innerHTML = `🏦 Nakit, kredi ve faiz için <strong>KafeBank ATM</strong>'ye git. <strong>${escapeHTML(state.cafeName)}</strong> yönetimi laptopta.`;
+    guide.innerHTML = `🏦 Nakit, kredi ve taksit işlemleri için <strong>KafeBank ATM</strong>'ye git. <strong>${escapeHTML(state.cafeName)}</strong> yönetimi laptopta.`;
     guide.className = 'glass-hud rounded-xl px-3 py-1.5 text-center text-[11px] font-medium text-sky-200 border-sky-400/35';
   }
 }
@@ -4968,6 +4962,158 @@ if(state.moneylender?.thiefInProgress&&state.moneylender.active&&state.day>state
 }
 const dayBeforeRobbery=updateDayAndEvents;updateDayAndEvents=function(dt){if(robberySceneOpen)return;dayBeforeRobbery(dt);};
 const playerBeforeRobbery=updatePlayer;updatePlayer=function(dt){if(!robberySceneOpen)playerBeforeRobbery(dt);};
+</script>
+<script>
+// Kayıt yedekleme, geri yükleme ve onaylı sıfırlama.
+function createSaveBackupText() {
+  saveGame();
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) throw new Error('Kaydedilmiş oyun bulunamadı.');
+  return JSON.stringify({ format: 'internet-kafe-save', version: 1, exportedAt: new Date().toISOString(), data: JSON.parse(raw) }, null, 2);
+}
+
+function downloadSaveBackup() {
+  try {
+    const blob = new Blob([createSaveBackupText()], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `internet-kafe-yedek-gun-${state.day}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    return true;
+  } catch (error) {
+    showToast(`Yedek indirilemedi: ${error.message}`, 'bg-rose-700/95 border-rose-400');
+    return false;
+  }
+}
+
+async function copySaveBackup() {
+  try {
+    const text = createSaveBackupText();
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) throw new Error('Panoya kopyalama bu tarayıcıda desteklenmiyor.');
+    }
+    setBackupStatus('Yedek kodu panoya kopyalandı.');
+    showToast('Kayıt yedeği panoya kopyalandı.');
+  } catch (error) {
+    setBackupStatus(`Kopyalama başarısız: ${error.message}`);
+    showToast(`Yedek kopyalanamadı: ${error.message}`, 'bg-rose-700/95 border-rose-400');
+  }
+}
+
+function setBackupStatus(message) {
+  const status = document.getElementById('save-backup-status');
+  if (status) status.textContent = message;
+}
+
+function renderSaveBackupCard() {
+  const container = document.getElementById('os-content');
+  if (!container || container.querySelector('#save-backup-card')) return;
+  const card = document.createElement('section');
+  card.id = 'save-backup-card';
+  card.className = 'rounded-2xl border border-cyan-500/30 bg-slate-900/95 p-3 flex flex-col gap-2';
+  card.innerHTML = `
+    <div class="text-xs font-extrabold text-cyan-200">💾 Kayıt Yedeği</div>
+    <p class="text-[10px] leading-relaxed text-slate-400">İlerlemeni JSON dosyasına indir, kod olarak kopyala veya başka cihazdan aldığın yedeği yükle.</p>
+    <div class="grid grid-cols-2 gap-2">
+      <button id="btn-download-save" type="button" class="btn-press rounded-xl bg-cyan-600 px-2 py-2 text-[10px] font-bold text-white">Yedek indir</button>
+      <button id="btn-copy-save" type="button" class="btn-press rounded-xl bg-slate-700 px-2 py-2 text-[10px] font-bold text-white">Kodu kopyala</button>
+      <button id="btn-import-save" type="button" class="btn-press col-span-2 rounded-xl bg-indigo-600 px-2 py-2 text-[10px] font-bold text-white">Yedek yükle</button>
+      <input id="save-backup-file" type="file" accept=".json,application/json" class="hidden" aria-label="Yüklenecek kayıt yedeği dosyası">
+    </div>
+    <p id="save-backup-status" class="min-h-4 text-[10px] text-slate-400" aria-live="polite"></p>`;
+  container.appendChild(card);
+  card.querySelector('#btn-download-save').addEventListener('click', () => {
+    if (downloadSaveBackup()) setBackupStatus('Yedek dosyası indirildi.');
+  });
+  card.querySelector('#btn-copy-save').addEventListener('click', copySaveBackup);
+  const fileInput = card.querySelector('#save-backup-file');
+  card.querySelector('#btn-import-save').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const candidate = parsed?.format === 'internet-kafe-save' ? parsed.data : parsed;
+      const isObject = candidate && typeof candidate === 'object' && !Array.isArray(candidate);
+      const validNumbers = ['level', 'day', 'cash', 'bank'].every(key => Number.isFinite(Number(candidate?.[key])) && Number(candidate[key]) >= 0);
+      if (!isObject || !validNumbers || !candidate.loan || !Array.isArray(candidate.licenses)) {
+        throw new Error('Bu dosya geçerli bir İnternet Kafe kayıt yedeği değil.');
+      }
+      if (!window.confirm('Bu cihazdaki mevcut kayıt yedekle değiştirilecek. Önce mevcut oyunun için yedek indir. Devam edilsin mi?')) return;
+      localStorage.setItem(SAVE_KEY, JSON.stringify(candidate));
+      setBackupStatus('Yedek yüklendi. Oyun yeniden açılıyor…');
+      location.reload();
+    } catch (error) {
+      setBackupStatus(`Yedek yüklenemedi: ${error.message}`);
+      showToast(`Yedek yüklenemedi: ${error.message}`, 'bg-rose-700/95 border-rose-400');
+    } finally {
+      fileInput.value = '';
+    }
+  });
+}
+
+const renderWithSaveBackup = renderLaptopOS;
+renderLaptopOS = function(...args) {
+  renderWithSaveBackup(...args);
+  document.querySelectorAll('[data-price-step]').forEach(button => {
+    const action = button.dataset.priceStep === '1' ? 'artır' : 'azalt';
+    button.setAttribute('aria-label', `${button.dataset.priceId} masa fiyatını %1 ${action}`);
+  });
+  document.getElementById('lender-close')?.setAttribute('aria-label', 'Tefeci penceresini kapat');
+  if (activeOSTab === 'overview') renderSaveBackupCard();
+};
+
+const resetConfirmation = document.createElement('div');
+resetConfirmation.id = 'reset-confirmation';
+resetConfirmation.className = 'hidden absolute inset-0 z-[80] flex items-center justify-center bg-slate-950/85 p-4';
+resetConfirmation.setAttribute('role', 'dialog');
+resetConfirmation.setAttribute('aria-modal', 'true');
+resetConfirmation.setAttribute('aria-labelledby', 'reset-confirm-title');
+resetConfirmation.innerHTML = `<div class="w-full max-w-sm rounded-3xl border border-rose-500/35 bg-slate-900 p-4 shadow-2xl text-slate-100">
+  <h2 id="reset-confirm-title" class="text-sm font-extrabold">Oyunu sıfırlamak istiyor musun?</h2>
+  <p class="mt-2 text-xs leading-relaxed text-slate-300">Bu işlem mevcut ilerlemenin yerine yeni oyun başlatır. İstersen önce yedek indir.</p>
+  <div class="mt-4 grid grid-cols-1 gap-2">
+    <button id="btn-backup-and-reset" type="button" class="btn-press rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-extrabold text-slate-950">Yedek indir ve sıfırla</button>
+    <button id="btn-reset-without-backup" type="button" class="btn-press rounded-xl bg-rose-600 px-3 py-2.5 text-xs font-extrabold text-white">Yedeksiz sıfırla</button>
+    <button id="btn-cancel-reset" type="button" class="btn-press rounded-xl bg-slate-700 px-3 py-2.5 text-xs font-bold text-white">İptal</button>
+  </div>
+</div>`;
+document.getElementById('game-wrapper').appendChild(resetConfirmation);
+const resetButton = document.getElementById('btn-reset-save');
+const cleanResetButton = resetButton.cloneNode(true);
+resetButton.replaceWith(cleanResetButton);
+cleanResetButton.addEventListener('click', () => resetConfirmation.classList.remove('hidden'));
+document.getElementById('btn-cancel-reset').addEventListener('click', () => resetConfirmation.classList.add('hidden'));
+function confirmGameReset(withBackup) {
+  if (withBackup && !downloadSaveBackup()) return;
+  resetConfirmation.classList.add('hidden');
+  resetGameWorld();
+  closeLaptopOS();
+  showToast('Oyun sıfırlandı; yeni kayıt oluşturuldu.');
+}
+document.getElementById('btn-backup-and-reset').addEventListener('click', () => confirmGameReset(true));
+document.getElementById('btn-reset-without-backup').addEventListener('click', () => confirmGameReset(false));
+resetConfirmation.addEventListener('click', event => {
+  if (event.target === resetConfirmation) resetConfirmation.classList.add('hidden');
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !resetConfirmation.classList.contains('hidden')) resetConfirmation.classList.add('hidden');
+});
 </script>
 </body>
 </html>
